@@ -11,6 +11,7 @@
     const p = text(input);
     window.__prompts.push(p);
     if (p.includes("YOU ARE THE WORLD ENGINE")) return worldReply(p); // Phase 2
+    if (p.includes("YOU ANSWER OUT-OF-CHARACTER QUESTIONS")) return askReply(p); // the Ask panel
     if (p.includes("You keep the memory")) return { summary: "Earlier, the colonist worked shifts, argued with the boss and kept a secret.", mergedFacts: [] };
     if (p.includes("This is the opening of the story")) {
       const m = /THE PLAYER'S CIRCLE[^\n]*\n(\[[\s\S]*?\n\])/.exec(p);
@@ -47,6 +48,11 @@
     }
     turnNo++;
     const skip = p.includes("TIME SKIP");
+    // Author's nudges: tests set window.__nudgePlan = [{match, status, note}]; each entry reports on the
+    // active nudge (listed as "- [id] ...: "text"") whose text contains `match`, then is used up.
+    const listed = [...p.matchAll(/^- \[([\w-]+)\] [^\n]*?: "([^\n]*)" \(added/gm)].map((m) => ({ id: m[1], text: m[2] }));
+    const nudges = [];
+    window.__nudgePlan = (window.__nudgePlan || []).filter((e) => { const n = listed.find((x) => x.text.includes(e.match)); if (!n) return true; nudges.push({ id: n.id, status: e.status, note: e.note || "" }); return false; });
     const act = (/THE PLAYER'S ACTION\n([^\n]*)/.exec(p) || [])[1] || "";
     const present = [...p.matchAll(/^- \[present\] ([^;]+);/gm)].map((m) => m[1]).slice(0, 2);
     const inject = act.includes("INJECT");
@@ -58,8 +64,17 @@
       people: [{ name: "Rosa Quintero " + turnNo, new: true, role: "Refinery clerk", faction: "House Corvane", relation: "acquaintance", apparentAttitude: "curious", trueAttitude: "HIDDEN-TRUE-NEW", agenda: "HIDDEN-AGENDA-NEW", secret: "HIDDEN-SECRET-NEW", note: "Keeps the ration ledgers." + (inject ? " <img src=x onerror=window.__z=1>" : "") }],
       facts: [`Fact from turn ${turnNo}.`],
       intel: [{ about: "Bastion station", text: `Convoy escorts doubled (turn ${turnNo}).`, source: "told", reliability: 0.7, where: "Bastion station" }],
+      ...(nudges.length ? { nudges } : {}),
       journal: `Turn ${turnNo}: ${act.slice(0, 40)}`, death: act.includes("DIE") ? { cause: "crushed when the crawler's lift arm failed" } : null,
     };
+  }
+  // ---- Ask: answers built only from the prompt; INJECT puts markup in, UNKNOWN says the character doesn't know ----
+  function askReply(p) {
+    const q = (p.split("THE PLAYER'S QUESTION\n")[1] || "").trim();
+    window.__askCalls = (window.__askCalls || 0) + 1;
+    if (q.includes("UNKNOWN")) return { answer: "You don't know that. Nobody has told you and you haven't seen it.", sources: [], unknown: true, howToFindOut: "Ask your shift boss, or check the colony feed." };
+    const inject = q.includes("INJECT");
+    return { answer: (inject ? "<img src=x onerror=window.__ask=1> " : "") + `From what you've seen: the crawler yard runs on two shifts (answer ${window.__askCalls}).`, sources: ["you saw it", inject ? "<b>station news</b>, 3 days old" : "station news, 3 days old"], unknown: false, howToFindOut: "" };
   }
   // ---- Phase 2: schema-valid world-turn replies, with canaries that must never reach the DOM ----
   function worldReply(p) {
@@ -68,7 +83,11 @@
     // Spacecraft: a Bastion dropship from the FLEET ROSTER lands at the player's home colony (seen by the player).
     const drop = (/^\s+- (ship-[\w-]+) \| bastion \| ([^,|]+), Dropship/m.exec(p) || []);
     window.__dropship = drop[1] ? { id: drop[1], name: drop[2].trim() } : null;
+    // author's world-scope nudges: report progress on each listed one (the note must never be shown)
+    const wn = (p.split("AUTHOR'S NUDGES (OUT OF CHARACTER)")[1] || "").split("\nTHE PLAYER (one person")[0];
+    const wnudges = [...wn.matchAll(/^- \[([\w-]+)\]/gm)].map((m) => ({ id: m[1], status: "progress", note: "WORLDNOTE-CANARY Corvane quietly moves crews" }));
     return {
+      ...(wnudges.length ? { nudges: wnudges } : {}),
       summary: `HIDDENSUM ${M}: quiet pressure at Phlegra.`,
       moves: [{ power: "corvane", move: "HIDDENMOVE Julian sends Rourke to the Phlegra line." }, { power: "compact", move: "HIDDENMOVE Qilian rovers sweep Cerberus Fossae for the Crows." }, { power: "earth-accord", move: "HIDDENMOVE Orders an audit of Corvane's claims." }],
       pressures: { earthGrip: { "Corvane Arcadia": 2, "Utopia settlements": -1 }, marsSentiment: 1, colonyRelations: { "Corvane Arcadia__Utopia settlements": -2 } },
