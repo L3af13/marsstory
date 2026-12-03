@@ -412,6 +412,108 @@ Old and new, rich and poor: equipment shows who owns it.
 
 - A dustrider rover, a Gaia's Gate thrummer and a Corvane crawler should look like they come from different worlds.
 
+## Spacecraft
+
+Ships are built as a common hull class plus a fit-out, a condition and an owner. The game generates named ships the same way.
+
+**Rules of the void:**
+
+- Scar doctrine: after the Battle of the Peaks left the Scar, nobody shatters ships near Phobos or Luna. Railguns and missiles cripple drives and radiators; fights end in boarding actions decided with blades. Nuclear warheads near a moon are unthinkable. Breaking doctrine is infamous.
+- The Torch Rule: fusion exhaust is deadly near habitats, so no one lights a fusion torch in low orbit or near the surface. Dropships and landers aerobrake and land on chemical rockets. Custom, not law; breaking it is a scandal like breaking the Air Rule.
+- Convoys fly cheap, slow transfers of 7 to 9 months inside the transfer windows. Couriers and warships burn hard: 3 to 4 months, at great fuel cost, and can fly outside the windows. An Earth warship arriving out of season means someone paid dearly.
+
+**How a ship is built:**
+
+- **Hull class:** size, crew and what it can carry.
+- **Fit-out:** drive grade (worn, standard, fast, military torch), armor (none to heavy) and modules (spin ring, cutter, dropship or lancer bay, troop deck, sensor mast, stealth plating, hidden weapons, extra tankage, and so on).
+- **Condition:** new, worn, patched or salvaged. Old patched hulls look and fly differently from new company builds.
+- **Owner:** sets the colors and the naming style.
+
+### Civilian
+
+| Class | Size | Crew | Role | Fit | Typical owners |
+| --- | --- | --- | --- | --- | --- |
+| **Hauler** | 200–400 m | 30–60 crew; up to 1,500 people in the holds | Convoy backbone: slow, cheap transfers inside the windows | Spin ring; cargo spine; no weapons, or a point-defense gun | Frontier Lines, bloc lines, the Saints' old hull |
+| **Tanker** | 150–300 m | 15–30 | Deuterium and He3 between Phobos, Luna and Earth | Tank spine; point defense on armored tankers | Corvane, Yutu, Frontier Lines |
+| **Courier** | 30–60 m | 4–10 | Fast, expensive: officials, dispatches, people in a hurry | Oversized drive, tiny hold | Blocs, houses, Lisle & Vandermeer, smugglers |
+| **Tug** | 40–80 m | 6–20 | Salvage, towing, prospecting | Grapples, cutting gear, tow rig | Scar salvage crews, Belt prospectors |
+| **Lander** | 30–50 m | 2–6 crew; 40–80 passengers | Phobos to surface and back | Heat shield, chemical landing engines | Everyone with a colony |
+
+### Small craft
+
+| Class | Size | Crew | Role | Fit | Typical owners |
+| --- | --- | --- | --- | --- | --- |
+| **Cutter** | 15–25 m | 8–16 boarders | Latches onto a crippled ship, cuts in; the fight goes in with blades | Grapple, hull-cutting collar, breaching charges | Carried by escorts, destroyers, breachers, monitors |
+| **Lancer** | 10–18 m | 1–3 | Short-range strike craft: harasses radiators and drives, screens against cutters | Light railgun or two missiles | Carried by cruisers, assault carriers and monitors |
+| **Drop pod** | 3–6 m | 1–6 | Single-use raid pod from orbit to surface | Heat shield, retro rockets | Bloc marines, Bastion |
+| **Dropship** | 25–45 m | 3–6 crew; 40–80 troops or a vehicle | Orbit-to-surface assault and transport; obeys the Torch Rule (aerobrake, chemical landing) | Armor, door guns rarely, heavy landing legs | Carried by escorts, assault carriers, monitors; based at Phobos; Bastion rents them |
+
+### Light
+
+| Class | Size | Crew | Role | Fit | Typical owners |
+| --- | --- | --- | --- | --- | --- |
+| **Picket** | 20–40 m | 6–12 | Customs, inspections, patrols of the Phobos approaches | Light point-defense gun, inspection airlock, sensors | Every bloc at Phobos, Federation arbiters |
+| **Corvette** | 40–70 m | 15–25 | Fast, light hunter: anti-smuggling, convoy outrider, raiding | Light railgun, a few missiles, one cutter | Bastion (the Greyhounds), Frontier Lines, Corvane |
+| **Missile boat** | 35–60 m | 10–18 | Carries a heavy missile load for one decisive strike | Missile racks, minimal armor | League, Concord, Compact reserve |
+
+### Line
+
+| Class | Size | Crew | Role | Fit | Typical owners |
+| --- | --- | --- | --- | --- | --- |
+| **Escort** | 80–150 m | 30–60 crew, 10–20 marines | Workhorse of every fleet: convoy guard, patrol, boarding | Railgun (cripple shots), missiles, point defense, cutter bay, one dropship | Every navy and company fleet |
+| **Destroyer** | 120–180 m | 60–100 | Longer-range hunter and fleet screen; hunts raiders and escorts | Heavy railgun, more missiles, layered point defense, two cutters | Bloc navies, Corvane (Cassia's squadron), Frontier Lines |
+| **Cruiser** | 180–250 m | 120–200 | Squadron command ship; long patrols; carries a lancer flight | Twin railguns, missile batteries, armor, lancer bay, two dropships | Bloc navies, Frontier Lines (its flagship) |
+
+### Capital
+
+| Class | Size | Crew | Role | Fit | Typical owners |
+| --- | --- | --- | --- | --- | --- |
+| **Monitor** | 250–400 m | 300+ | Bloc capital ship: armored, slow, a statement; one arriving at Mars is a political event | Spinal railgun, heavy missiles, thick armor, cutters, lancers, dropships | Blocs only; the Compact keeps one at Phobos |
+| **Assault carrier** | 200–300 m | 150 crew; 300–600 troops | The ship of invasion: carries 6–12 dropships and cutters; seizes ground | Point defense, armor, drop bays, field hospital | Blocs only; none at Mars yet |
+
+### Specialist
+
+| Class | Size | Crew | Role | Fit | Typical owners |
+| --- | --- | --- | --- | --- | --- |
+| **Breacher** | 60–100 m | 20 crew; 60 boarders | Purpose-built boarding ship: grapples a target and puts many cutters aboard at once | Grapple arms, ram prow, multiple cutter collars | Compact (Qilian marines), Accord marines, rumored at Bastion |
+| **Interdictor** | 100–160 m | 40–70 | Denies an orbit without making debris: grapple-nets, sensor buoys, jammers | Net launchers, sensor buoys, jammers, point defense | Compact, Accord |
+| **Listener** | 60–120 m | 20–40 | Signals and spy ship: taps relays, tracks drives, cuts the Undercurrent | Sensor arrays, relay taps, almost no weapons | Varuna, Compact, Accord |
+| **Tender** | 200–300 m | 80–150 | Fleet supply and repair: parts, munitions, air, a machine shop. Without tenders, fleets at Mars wither | Workshops, munitions holds, point defense | Bloc navies, Frontier Lines |
+| **Gunship** | 40–80 m | 12–20 | Low-orbit fire support for landings; sits over a drop zone | Downward railgun (non-explosive slugs), point defense; obeys the Torch Rule near the ground | Bloc navies, rarely Bastion |
+| **Q-ship** | Hauler-sized | 40–80 | A disguised hauler with hidden weapons and a hidden boarding crew | Hidden railgun, hidden cutter bays | Frontier Lines denies having any |
+
+### Dropships
+
+You see a dropship before you hear it: a burning streak across the pink sky. Every colonist knows what an unscheduled streak means. Phobos is the staging base, about six hours from most of the surface. Variants: troop drop (40 to 80 marines or soldier-builders), vehicle drop (a rover, small crawler or armored vehicle), cargo drop, medevac or rescue, and single-use drop pods for raids.
+
+### Naming
+
+| Owner | Style | Examples |
+| --- | --- | --- |
+| Accord | virtues and frontier towns | Perseverance, Resolute, Steadfast |
+| Compact | hull numbers plus mountain names | QC-14 Kunlun, QC-09 Tianshan, QC-21 Hengshan |
+| House Corvane | birds of prey | Kestrel, Goshawk, Harrier |
+| Federation | scientists | Lise Meitner, Tycho Brahe, Marie Curie |
+| League | rivers | Tocantins, Kapuas, Tana |
+| Concord | winds and seas | Monsoon, Shamal, Arabian Sea |
+| Frontier Lines | sail and sea terms | Weather Gauge, Close Haul, Fair Wind |
+| Bastion Defense | hounds (the Greyhounds) | Greyhound, Lurcher, Saluki |
+| Varuna | names of Vedic sky and water | Mitra, Aryaman, Apah |
+| Independent | whatever the crew paints on | Second Wind, Patchwork, Borrowed Time |
+
+### Famous ships
+
+| Ship | Class | Owner | Where | Notes |
+| --- | --- | --- | --- | --- |
+| *Taishan* | Monitor | Compact | Phobos, Compact quarter | The only capital ship at Mars. Everyone measures power against it; its spinal gun has never fired at Mars. |
+| *Weather Gauge* | Cruiser | Frontier Lines | Escorting the convoy route | Frontier Lines' flagship and the largest company warship in the system. |
+| *Kestrel* | Destroyer | House Corvane | Phobos and the tanker routes | Cassia Corvane's command; her escort squadron is loyal to her, not to her brother. |
+| *Resolute* | Escort | Accord | Phobos, Accord quarter | Flagship of the Accord's small Phobos squadron; under-strength and over-tasked. |
+| *Greyhound* | Corvette | Bastion Defense | Wherever the contract is | Lead ship of Bastion's corvettes for hire, the Greyhounds. |
+| *Mitra* | Listener | Varuna | Mars orbit, quietly | Varuna's relay ship. Officially it maintains relays; everyone assumes it listens. |
+| *Handcart* | Hauler | Church of the New World Saints | Bountiful (landed, stripped for parts) | The aging hauler the Saints bought for the 2103 trek; most of it now lives on as Bountiful's hulls and walls. |
+| *Meridian Grace* | Hauler | Frontier Lines | Unknown | Lead hauler of the Seventh Convoy, which never arrived. No wreck, no distress call. |
+
 ## Dustriders
 
 Raiders of the Martian wastes. They are bands, not one organization.
