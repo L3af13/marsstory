@@ -1,0 +1,40 @@
+// Character tab: only the numbers the character would know (SPEC §1).
+import { h, mount } from "../core/esc.js";
+import { fmtDate, fmtTime, sol } from "../core/dates.js";
+import { meter, fmtMarks } from "./components.js";
+
+export function characterTab() {
+  return {
+    id: "character", label: "Character", order: 20,
+    render(el, ctx) {
+      const p = ctx.state.player; const s = p.stats;
+      const row = (k, v) => (v ? [h("dt", null, k), h("dd", null, v)] : []);
+      mount(el, h("div.sheet", null,
+        h("section.card.sheet-id", null,
+          h("div.dossier-head", null,
+            h("div", null, h("div.kicker", null, `${p.homeColony} · ${p.faction}`), h("h2.dossier-name", null, p.name),
+              h("div.sub-id", null, `${p.age} · ${p.gender} · ${p.born}-born`)),
+            h("div.stamp" + (p.alive ? "" : ".dead"), null, p.alive ? (p.born === "Mars" ? "Dustborn" : "Earthborn") : "Deceased")),
+          h("dl.facts", null,
+            ...row("Now", `${fmtDate(ctx.state.time)} · ${fmtTime(ctx.state.time)} · sol ${sol(ctx.state.time)}`),
+            ...row("Location", p.location),
+            ...row("Background", p.background.label + (p.background.id === "custom" && p.background.text ? ": " + p.background.text : "")),
+            ...row("Job", p.job.label + (p.job.id === "custom" && p.job.text ? ": " + p.job.text : "")),
+            ...row("Traits", p.traits.join(" · ")),
+            ...row("Complication", p.complication.label + (p.complication.id === "custom" && p.complication.text ? ": " + p.complication.text : "")),
+            ...row("Looks", p.appearance), ...row("Manner", p.personality), ...row("History", p.history))),
+        h("section.card", null,
+          h("div.kicker", null, "Purse"),
+          h("div.money", null, h("div", null, h("span.big", null, fmtMarks(s.marks)), h("span.cap", null, "marks")), h("div", null, h("span.big.warn", null, fmtMarks(s.debt)), h("span.cap", null, "debt owed"))),
+          h("div.kicker.mt", null, "Condition"),
+          meter("Health", s.health), meter("Wellbeing", s.wellbeing),
+          h("div.kicker.mt", null, "Reputation"),
+          meter("Standing in the colony", s.standing), meter("Renown across Mars", s.renown)),
+        h("section.card", null,
+          h("div.kicker", null, "Skills"),
+          ...Object.entries(p.skills).map(([k, v]) => meter(k, v, 20, { cls: "skill" })),
+          h("div.kicker.mt", null, "Blade"),
+          meter("Blade skill", p.blade, 20, { cls: "skill", note: `Style: ${p.bladeStyle}` }))));
+    },
+  };
+}

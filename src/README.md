@@ -1,0 +1,56 @@
+# src: how the game is put together (Phase 1)
+
+Build: `npm install && node tools/build.js` (runs `tools/gen-data.js`, bundles `src/main.js` with esbuild into one inline script in `dist/index.html`, inlines `src/styles.css`, copies `data/*.json` to `dist/data/`).
+Test: `npm test` (build, `tools/test/test_rules.mjs`, then `tools/test/test_phase1.py` with Playwright and mocked capabilities; screenshots land in `tools/test/shots/`).
+
+## Modules
+
+| Folder | What |
+| --- | --- |
+| `core/` | `bus.js` hooks, `store.js` state store, `tabs.js` tab registry, `esc.js` escaping and safe DOM builder `h()`, `rng.js`, `ids.js`, `dates.js` |
+| `rules/` | deterministic rules ported from `canon/source/forge_prototype.html`: `names`, `factions`, `places`, `roles`, `traits`, `skills`, `forge` (skeleton, family, circle, forge prompt/check), `backgrounds`, `jobs`, `complications`, `player` (wizard validation, build), `calendar` |
+| `story/` | `sampler.js` (capability wrapper, one repair retry), `prompts.js`, `check.js` (structure, canon checks, clamps), `engine.js` (opening, turn, skip, memory condensing, applying replies) |
+| `state/` | `schema.js` (v1), `migrate.js` (migrations + sanitising), `saves.js` (db/memory slots, split documents), `intel.js` (intel API) |
+| `ui/` | `app.js` (screens, header, actions), `wizard.js`, tabs `story.js`, `character.js`, `people.js`, `journal.js`, `saves.js`, `components.js` (toast, modal, confirm, meter) |
+
+## Extension API for Phases 2-4
+
+A phase is an installer `(ctx) => void | Promise<void>`. Add it to the `PHASES` array in `main.js`; it runs after the core tabs are registered and before the title screen shows. Do not edit other phases' files.
+
+### `ctx`
+
+| Member | Type | Notes |
+| --- | --- | --- |
+| `ctx.state` | getter | The live save object (schema v1, SPEC §6) or `null` before a game is loaded. Treat it as read-only. |
+| `ctx.mutate(fn)` | `(draft) => any` | The only way to write state. `fn` receives the live state; subscribers (and the UI) are notified once afterwards. Nested calls notify once. |
+| `ctx.subscribe(fn)` | returns unsubscribe | Called after every mutate and when a save is loaded/replaced. |
+| `ctx.hooks` | `{on(name, fn) -> off, off(name, fn), emit(name, payload)}` | Handlers may be async; `emit` awaits them in order. A throwing handler is logged and skipped. |
+| `ctx.registerTab(def)` | | `{id, label, order, render(el, ctx), visible(ctx)}`. Core orders: Story 10, Character 20, People 30, Journal 40, Saves 90. Suggested: Map 50, System 60, Forge 70. `render` gets an empty element and must build it with `h()`/`textContent` only. |
+| `ctx.sample` | wrapped sampler | `available` (bool), `busy`, `json(input, opts)`, `text(input, opts)`, `jsonChecked(input, opts, validate)` → `{out, warnings}` (validate returns a list of problems; at most one repair retry). Defaults: `modelTier: "default"`, `cache: false`. Rejections are `StoryError` with `.code` (`not_granted`, `rate_limited`, `unavailable`, `malformed`, `busy`). Never loop on errors. |
+| `ctx.addPromptSection(title, text)` | | Valid only inside a `turn:before` handler (also passed as `payload.addPromptSection`). Sections appear in the prompt after the intel section, before the player's action. Title ≤ 80 chars, text ≤ 6000. |
+| `ctx.rules` | namespace | `factions, places, roles, traits, skills, names, forge, backgrounds, jobs, complications, player, calendar`. |
+| `ctx.canon` | object | `{digest, sections: {bibleHeading: text}, startYear, places, people, factions}` from `data/*.json`. `places[i].hidden` holds colony stats that must never be shown in the UI. |
+| `ctx.intel` | intel API | `add({about, kind, text, source, reliability, asOf, where, marker})` (dedups, returns the item or null), `query({about, kind, near, source, since, limit})`, `markers(view)` → `[{id, pos:{lon,lat}, style:"solid"|"point"|"fuzzy", ageDays, reliability, label, text, kind, asOf}]`. Ground markers resolve `where` against `canon.places` coords; set `marker: {pos, view, kind}` for anything else (e.g. `view: "system"`). |
+| `ctx.ui` | | `toast(text, {kind:"info"|"err", ms})`, `modal({title, body, actions:[{label, kind, onClick, close}], wide})`, `confirm(text, {title, ok, cancel, danger})` → Promise<bool>, `refresh()`, `showTab(id)`, `h`, `esc`. |
+| `ctx.story` | | `turn(action)`, `skip("week"|"month"|"season", intent)`, `condense({force})`. |
+| `ctx.saves` | | `{mode: "db"|"memory", list(), save(state, slotId?), load(slotId), remove(slotId)}`. |
+| `ctx.caps` | | `{sample, db, user, downloads}` booleans. |
+| `ctx.rng` | | `seed(n)`, `next()`, `int(a,b)`, `pick(arr)`, `chance(p)`, `shuffle(arr)`, `weighted(list, wFn)`. |
+
+### Hooks emitted by Phase 1
+
+| Hook | Payload | When |
+| --- | --- | --- |
+| `game:started` | `{state}` | A new character was created and the circle forged, before the opening call. |
+| `turn:before` | `{kind: "opening"|"turn"|"skip", action, span?, state, addPromptSection}` | Before every storyteller call that advances the story. Add context; do not mutate time here. |
+| `turn:after` | `{kind, action, reply, state}` | After the reply has been applied (state already updated). `reply` is the normalised turn (`narration, elapsed, location, present, choices, statChanges, skillChanges, people, facts, intel, journal, death`). The core autosaves on this hook. |
+| `time:advanced` | `{from, to, months: ["YYYY-MM", ...], reason: "opening"|"turn"|"skip"}` | After any change of `state.time`, before `turn:after`. `months` lists month boundaries crossed: Phase 2 runs one world turn per entry. |
+| `save:loaded` | `{state, slotId, imported?}` | After a save is loaded from a slot or imported. |
+| `character:died` | `{cause, player, state}` | After a turn in which the storyteller returned `death` or health reached 0. `state.player.alive` is already false. Phase 4 handles succession; with no handler the Story tab shows an end notice. |
+
+### Rules for every phase
+
+- Fog of war: never render `trueAttitude`, `agenda`, `secrets`, `state.world`, `facts`, colony `hidden` stats or clock values. The People tab reads people only through `visiblePerson()` in `ui/people.js`.
+- All model and save text goes in with `textContent` / `h()` children / `esc()`. `h()` never parses markup.
+- Hidden state lives in `state.world` (schema v1 placeholders exist: `pressures`, `colonies`, `powers`, `clocks`, `entities`, `events`).
+- New people go through `rules/forge.js` (`skeleton()`), then the storyteller's text is merged in; names must not collide (`env.people` + `names.uniqueName`).
