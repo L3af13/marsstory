@@ -146,6 +146,9 @@ Phase 1 must provide these so that Phases 2 to 4 can plug in without editing eac
     entities: { [id]: { kind: "fleet"|"convoy"|"garrison"|"band"|"crawlerFleet"|"storm"|"ship"|..., owner, pos, route, eta, ship? } },  // ship = makeShip() record (rules/ships.js)
     events: []
   },
+  nudges: [ { id, text, timing: "soon"|"eventually", strength: "hint"|"firm", scope: "story"|"world",
+              created, turn, status: "active"|"fulfilled"|"cancelled", note, bent, progress } ],   // private (§15)
+  asks: [ { id, t, q, answer, sources: [], unknown, howToFindOut, pinned } ],                     // last 30 (§15)
   settings: { tier: "default", showSuggestions: true }
 }
 ```
@@ -184,6 +187,7 @@ The model returns JSON:
   "facts": ["new established facts"],
   "intel": [ {"about": "...", "text": "...", "source": "told", "reliability": 0.7, "where": "..."} ],
   "journal": "one line for the journal, or empty",
+  "nudges": [ {"id": "...", "status": "progress|fulfilled|bent", "note": "..."} ],   // optional, only with active nudges (§15)
   "death": null }
 ```
 
@@ -332,3 +336,20 @@ Person mode and Leader mode are two scales of the same life.
 ### Prerequisite
 
 Several real playthroughs of Person mode, to tune the world engine.
+
+## 15. The author's tools (added): Nudges and Ask
+
+Both are out of character. Neither changes what the character knows.
+
+### Nudges: the author's hand (private)
+
+- The player writes a wish ("I want a dust storm to hit the colony soon") with three options: timing (soon, within a few scenes | eventually, over weeks or months), strength (hint: may happen if it fits | make it happen: will happen, in a way that fits) and scope (story | story + world). At most 12 active, 300 characters each.
+- Nudges are private. They appear only in the Nudges panel, never in the journal, chronicle, story log, people, maps or exports other than the full save.
+- **Storyteller.** Every turn carries the active nudges under "Author's nudges (out of character; the character must never learn of these)": weave them in over time (foreshadowing, rumours, small signs, never instantly); canon always wins (Air Rule, Torch Rule, Scar doctrine, physics, rare guns, travel times, honour customs), so a nudge that cannot fit is bent to the nearest version that does; a nudge changes what happens, not what the character knows. The reply may report `nudges: [{id, status: progress|fulfilled|bent, note}]`: fulfilled closes the nudge; bent keeps it active with the note shown quietly in the panel.
+- **World.** World-scope nudges also go into the monthly world-turn prompt, to be set up plausibly through the powers' own motives. The world reply may carry the same optional `nudges` field. Because the world turn sees hidden state, its notes are never shown; the panel shows a generic line instead.
+
+### Ask: what does my character know?
+
+- An Ask button beside Send opens a short Q&A panel. Answers are brief, in plain out-of-character language, cite where the knowledge comes from ("you saw it", "Marcus told you", "station news, 3 days old"), say plainly when the character doesn't know and may suggest how to find out, without inventing facts.
+- The prompt holds only what the character knows: their sheet, journal, chronicle, recent scenes, people as they appear, intel with source and age, place and date, and common knowledge from the canon digest. Never the hidden world, the storyteller's facts, hidden person fields or nudges.
+- Quick tier. No time passes and nothing changes except the question history (the last 30) and, on "Pin to journal", a journal line "Noted: …".

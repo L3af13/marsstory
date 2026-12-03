@@ -11,7 +11,8 @@ Test: `npm test` (build, `tools/test/test_rules.mjs`, then `tools/test/test_phas
 | `rules/` | deterministic rules ported from `canon/source/forge_prototype.html`: `names`, `factions`, `places`, `roles`, `traits`, `skills`, `forge` (skeleton, family, circle, forge prompt/check), `backgrounds`, `jobs`, `complications`, `player` (wizard validation, build), `calendar` |
 | `story/` | `sampler.js` (capability wrapper, one repair retry), `prompts.js`, `check.js` (structure, canon checks, clamps), `engine.js` (opening, turn, skip, memory condensing, applying replies) |
 | `state/` | `schema.js` (v1), `migrate.js` (migrations + sanitising), `saves.js` (db/memory slots, split documents), `intel.js` (intel API) |
-| `ui/` | `app.js` (screens, header, actions), `wizard.js`, tabs `story.js`, `character.js`, `people.js`, `journal.js`, `saves.js`, `components.js` (toast, modal, confirm, meter) |
+| `ui/` | `app.js` (screens, header, actions), `wizard.js`, tabs `story.js`, `character.js`, `people.js`, `journal.js`, `saves.js`, `components.js` (toast, modal, confirm, meter, drawer) |
+| `author/` | the author's tools (SPEC §15): `nudges.js` (validation, prompt sections, reply statuses; pure), `ask.js` (the character-knowledge prompt; pure), `panels.js` (the Nudges and Ask drawers), `index.js` (installer, hooks, `ctx.author`) |
 
 ## Extension API for Phases 2-4
 
@@ -43,16 +44,18 @@ A phase is an installer `(ctx) => void | Promise<void>`. Add it to the `PHASES` 
 | --- | --- | --- |
 | `game:started` | `{state}` | A new character was created and the circle forged, before the opening call. |
 | `turn:before` | `{kind: "opening"|"turn"|"skip", action, span?, state, addPromptSection}` | Before every storyteller call that advances the story. Add context; do not mutate time here. |
-| `turn:after` | `{kind, action, reply, state}` | After the reply has been applied (state already updated). `reply` is the normalised turn (`narration, elapsed, location, present, choices, statChanges, skillChanges, people, facts, intel, journal, death`). The core autosaves on this hook. |
+| `turn:after` | `{kind, action, reply, state}` | After the reply has been applied (state already updated). `reply` is the normalised turn (`narration, elapsed, location, present, choices, statChanges, skillChanges, people, facts, intel, nudges, journal, death`; `nudges` is `[{id, status: "progress"|"fulfilled"|"bent", note}]`, `[]` when absent). The core autosaves on this hook. |
 | `time:advanced` | `{from, to, months: ["YYYY-MM", ...], reason: "opening"|"turn"|"skip"}` | After any change of `state.time`, before `turn:after`. `months` lists month boundaries crossed: Phase 2 runs one world turn per entry. |
 | `save:loaded` | `{state, slotId, imported?}` | After a save is loaded from a slot or imported. |
 | `succession:done` (Phase 4) | `{from, to, state}` | After an heir took over: `from` is the dead player's sheet, `to` the new player; the bridging scene is applied (it also emits `turn:before`/`time:advanced`/`turn:after` with `kind`/`reason` `"succession"`). |
 | `forge:kept` (Phase 4) | `{people, state}` | People kept in the Forge tab were added to `state.people` (`forged: true`, `introduced: false` until the story names them). |
+| `world:before` (Phase 2) | `{month, key, state, addPromptSection}` | Before each model world turn (`world/index.js` `runMonth`). Sections go into the world-turn prompt before THE PLAYER (title ≤ 80, text ≤ 6000). Used by the author's world-scope nudges. |
+| `world:after` (Phase 2) | `{month, key, source: "model"|"drift", reply, state}` | After a world turn was applied. `reply` is the raw reply (validated, not normalised): read optional fields defensively. |
 | `character:died` | `{cause, player, state}` | After a turn in which the storyteller returned `death` or health reached 0. `state.player.alive` is already false. Phase 4 handles succession; with no handler the Story tab shows an end notice. |
 
 ### Rules for every phase
 
-- Fog of war: never render `trueAttitude`, `agenda`, `secrets`, `state.world`, `facts`, colony `hidden` stats or clock values. The People tab reads people only through `visiblePerson()` in `ui/people.js`.
+- Fog of war: never render `trueAttitude`, `agenda`, `secrets`, `state.world`, `facts`, colony `hidden` stats or clock values. `state.nudges` is shown only in the Nudges panel (never in the journal, chronicle, log, people, maps or any export but the full save). The People tab reads people only through `visiblePerson()` in `ui/people.js`.
 - All model and save text goes in with `textContent` / `h()` children / `esc()`. `h()` never parses markup.
 - Hidden state lives in `state.world` (schema v1 placeholders exist: `pressures`, `colonies`, `powers`, `clocks`, `entities`, `events`).
 - New people go through `rules/forge.js` (`skeleton()`), then the storyteller's text is merged in; names must not collide (`env.people` + `names.uniqueName`).
@@ -89,3 +92,14 @@ The maps never read `state.world`; `tools/build.js` strips the colony stats `pla
 - Doctrine: `torchBreach(text)`, `scarBreach(text)`, `doctrineBreaches(texts)` → `[{rule: "torch"|"scar", text}]`, `deliberateBreach(item)` reads `item.breach = {rule, cause}`. Used by `story/check.js` (narration, one repair retry) and the world turn.
 
 World (Phase 2): `world/fleet.js` seeds one `state.world.entities[ship.id]` per ship (`{kind, owner: powerId, label, group, ship, body|pos, route?, escort?, famous?, secret?}`), keeps the Frontier convoy escort with the current convoy, builds the compact FLEET ROSTER for the world-turn prompt, and `publicShipIntel()` gives the day-one public items (Taishan, the Accord squadron, Weather Gauge). World turns may move ships by id (dropship landings to a surface place, interdictions, boardings, courier runs), create ships with `entities[].ship = {class, variant?}`, and declare an infamous breach with `events[].breach`. Undeclared doctrine breaches and warships sent to the surface are flagged for the one repair retry, then dropped. Leaks about a ship carry `ship` (public face) and name it with its class; the maps show it from the intel only (`marker.ship` via `intel.markers()`).
+
+## The author's tools (`src/author/`, SPEC §15)
+
+Installed last in `PHASES` (`installAuthor`). State: `state.nudges` and `state.asks` (schema v1 fields, sanitised in `migrate.js`; saved in the `meta` part).
+
+- **Nudges** `[{id, text ≤300, timing: "soon"|"eventually", strength: "hint"|"firm", scope: "story"|"world", created, createdAt, turn, status: "active"|"fulfilled"|"cancelled", note, noteFrom: "story"|"world", bent, progress, done?}]`, at most 12 active, 40 kept.
+  - `turn:before`: `storySection()` adds "Author's nudges (out of character; the character must never learn of these)" (split into "…, continued" sections when the list is long, so nothing is cut at 6000 chars). Reply field `nudges` (see `turn:after`) is applied on `turn:after`: `fulfilled` closes the nudge, `bent` keeps it active with the note, `progress` counts.
+  - `world:before`: world-scope nudges only, as "Author's nudges (out of character)". `world:after` (model turns only) applies statuses, but replaces the world turn's own note with a generic line (`WORLD_NOTES`): the world turn sees hidden state, so its words are never shown.
+- **Ask** `state.asks` `[{id, t, q, answer, sources[], unknown, howToFindOut, pinned}]`, capped at 30. `askPrompt()` reads only: the player sheet (numbers the Character tab shows), journal, chronicle, the last 6 story entries, people through `visiblePerson()`, intel with source and age, place and date, and common knowledge (canon digest, public place data, public figures). Never `state.world`, `state.facts`, hidden person fields or nudges. Quick tier, `jsonChecked` with one repair retry; no hooks, no time; only `state.asks` changes (and the journal on "Pin to journal": `"Noted: …"`).
+- `ctx.author`: `openNudges()`, `openAsk()`, `activeCount()`, `add({text, timing, strength, scope})` → `{nudge}|{error}`, `cancel(id)`, `ask(question)` → answer or `{error}`, `pin(askId)`. Ctrl+/ opens Ask on the Story screen.
+- UI: `drawer()` in `ui/components.js` (side panel; bottom sheet under 640 px), appended to `document.body` so story redraws don't touch it.
