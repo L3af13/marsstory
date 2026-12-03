@@ -143,7 +143,7 @@ Phase 1 must provide these so that Phases 2 to 4 can plug in without editing eac
     colonies: { [name]: { stats, mood, groups } },
     powers: { [id]: { goals, resources, plan, lastMoves } },
     clocks: [ { id, label, ticks, max, hidden: true } ],
-    entities: { [id]: { kind: "fleet"|"convoy"|"garrison"|"band"|"crawlerFleet"|"storm"|..., owner, pos, route, eta } },
+    entities: { [id]: { kind: "fleet"|"convoy"|"garrison"|"band"|"crawlerFleet"|"storm"|"ship"|..., owner, pos, route, eta, ship? } },  // ship = makeShip() record (rules/ships.js)
     events: []
   },
   settings: { tier: "default", showSuggestions: true }
@@ -286,3 +286,11 @@ It returns:
 - Push with `git -c push.negotiate=true push -u origin <branch>`.
 - End commit messages with the attribution lines the session gives you.
 - Do not publish artifacts and do not merge into `main`. The owner integrates the branches.
+
+## 13. Spacecraft (added)
+
+- The canon is `canon/ships.json` together with the "Spacecraft" section of the bible: ship classes in tiers, fit-outs, naming pools for each owner, famous ships, and the doctrine texts (Scar doctrine, the Torch Rule, travel speeds and dropships).
+- `ctx.rules.ships.makeShip()` generates ships from a class, a fit-out, a condition and an owner. Names are unique, and owner rules apply, so monitors and assault carriers belong to blocs only.
+- **Travel times.** Convoys fly the Hohmann transfer of their window, about 259 days. Couriers and warships take about 105 days.
+- **Doctrine breaches** (Torch Rule and Scar doctrine) are flagged like breaches of the Air Rule. A breach that is deliberate and has a stated cause becomes a major public event.
+- **Intel** may carry a public ship record, `ship {name, class, owner}`. Secret ships, such as Q-ships, exist only in `state.world` until their cover is leaked.
