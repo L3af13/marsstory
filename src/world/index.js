@@ -1,0 +1,91 @@
+// Phase 2: a living world. Installer for the PHASES list in main.js.
+// Seeds hidden state.world, runs one world turn per game month crossed, routes leaks into intel
+// through the fog of war, and feeds the storyteller background it may only show through effects.
+// Nothing here renders world state, except the debug tab, which exists only with #debug in the URL.
+import { seedWorld, syncScheduled, monthRand, hashStr } from "./seed.js";
+import { createGeo } from "./geo.js";
+import { prevMonth } from "./schedule.js";
+import { worldTurnPrompt, worldTurnProblems, applyWorldTurn, driftTurn, calendarNote, arriveOrders, scheduledLeaks } from "./turn.js";
+import { sourceProfile, routeLeak, duePending } from "./leaks.js";
+import { playerSummary, notePlayerEffects, storytellerSection } from "./story.js";
+import { registerDebugTab } from "./debug.js";
+
+export function install(ctx) {
+  const geo = createGeo(ctx.canon.places);
+  const seeded = (w) => !!(w && w.v && w.powers && Object.keys(w.powers).length);
+  const seedNow = (seed) => ctx.mutate((s) => { s.world = seedWorld({ canon: ctx.canon, time: s.time, seed }); });
+  let blocked = false; // a rate limit or refusal stops model world turns for the rest of this batch
+
+  async function runMonth(key, { useModel = true } = {}) {
+    const s = ctx.state; if (!s || !/^\d{4}-\d{2}$/.test(key)) return null;
+    if (!seeded(s.world)) seedNow(hashStr(s.id || "game"));
+    const w = ctx.state.world;
+    if (w.lastTurn && key <= w.lastTurn) return null;
+    const month = prevMonth(key); // the month that just ended at this boundary
+    const rand = monthRand(w.seed, key);
+    let reply = null, source = "drift";
+    if (useModel && !blocked && ctx.sample.available) {
+      try {
+        const prompt = worldTurnPrompt({ world: w, canonDigest: ctx.canon.digest, month, player: playerSummary(s, w), calendarNote: calendarNote(month, w) });
+        const { out } = await ctx.sample.jsonChecked(prompt, { modelTier: "default", label: "The world turns" }, (o) => worldTurnProblems(o, ctx.state.world));
+        if (out && typeof out === "object" && !Array.isArray(out)) { reply = out; source = "model"; }
+      } catch (e) {
+        if (e && (e.code === "rate_limited" || e.code === "not_granted" || e.code === "unavailable")) blocked = true;
+        console.info("world turn: using drift for " + month + " (" + ((e && e.message) || e) + ")");
+      }
+    }
+    if (!reply) reply = driftTurn(ctx.state.world, month, rand, { geo });
+    let routed = 0;
+    ctx.mutate((st) => {
+      const W = st.world;
+      if (W.lastTurn && key <= W.lastTurn) return;
+      arriveOrders(W, month);
+      const res = applyWorldTurn(W, reply, { month, key, geo, rand, source });
+      syncScheduled(W, `${key}-01`);
+      const prof = sourceProfile(st, geo);
+      for (const l of [...res.leaks, ...scheduledLeaks(W, month)]) {
+        const r = routeLeak(l, prof, { geo, rand });
+        if (r) { W.pending.push({ ...r.item, deliverAt: r.deliverAt, earth: r.earth }); routed++; }
+      }
+      if (W.pending.length > 60) W.pending.splice(0, W.pending.length - 60);
+      const today = String(st.time).slice(0, 10);
+      W.incoming = (W.incoming || []).filter((i) => i.expires >= today);
+      W.lastTurn = key; W.turns = (W.turns || 0) + 1; W.lastRunTime = st.time;
+    });
+    return { month, source, routed };
+  }
+
+  // Hand over intel whose time has come (Earth news waits out the Silence).
+  function deliver() {
+    const s = ctx.state; if (!s || !seeded(s.world)) return 0;
+    const { due, keep } = duePending(s.world.pending, s.time);
+    if (!due.length) return 0;
+    ctx.mutate((st) => { st.world.pending = keep; });
+    let n = 0;
+    for (const d of due) { const { deliverAt, earth, ...item } = d; if (ctx.intel.add(item)) n++; }
+    return n;
+  }
+
+  ctx.hooks.on("game:started", () => seedNow(ctx.rng.int(1, 2147483646)));
+  ctx.hooks.on("save:loaded", () => { if (!seeded(ctx.state?.world)) seedNow(hashStr(ctx.state?.id || "game")); deliver(); });
+  ctx.hooks.on("time:advanced", async ({ months } = {}) => {
+    blocked = false;
+    for (const key of months || []) await runMonth(key);
+    deliver();
+  });
+  ctx.hooks.on("turn:before", (p) => {
+    const s = ctx.state; if (!s || !seeded(s.world)) return;
+    const sec = storytellerSection(s, s.world, geo, { mode: p.kind, prof: sourceProfile(s, geo) });
+    if (!sec) return;
+    p.addPromptSection(sec.title, sec.text);
+    if (sec.offered.length) ctx.mutate((st) => { for (const i of st.world.incoming || []) if (sec.offered.includes(i.id)) i.offered = (i.offered || 0) + 1; });
+  });
+  ctx.hooks.on("turn:after", ({ action, reply, kind } = {}) => {
+    const s = ctx.state; if (!s || !seeded(s.world) || !reply || kind === "opening") return;
+    ctx.mutate((st) => { notePlayerEffects(st.world, st, { action, reply, geo }); });
+  });
+
+  // Programmatic access for tests and later phases. Reads hidden state: never render it.
+  ctx.world = { runMonth, deliver, profile: () => (ctx.state ? sourceProfile(ctx.state, geo) : null), geo };
+  registerDebugTab(ctx);
+}
