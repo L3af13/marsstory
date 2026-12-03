@@ -298,3 +298,37 @@ It returns:
 - **Travel times.** Convoys fly the Hohmann transfer of their window, about 259 days. Couriers and warships take about 105 days.
 - **Doctrine breaches** (Torch Rule and Scar doctrine) are flagged like breaches of the Air Rule. A breach that is deliberate and has a stated cause becomes a major public event.
 - **Intel** may carry a public ship record, `ship {name, class, owner}`. Secret ships, such as Q-ships, exist only in `state.world` until their cover is leaked.
+
+## 14. Phase 5 (planned, not built): Leader mode
+
+This is a second way to play inside the same app, with the same saves and the same world engine. It stays centred on a person, but at the scale of a colony. It is open-ended: there is no victory screen.
+
+### One continuous life
+
+Person mode and Leader mode are two scales of the same life.
+
+- A person-mode character who rises to lead their colony moves into Leader mode.
+- A leader who is deposed, exiled or voted out drops back into Person mode as a private citizen.
+- At succession, the heir may inherit the colony, or only the name.
+- A new game can also start straight in Leader mode.
+
+### The leader
+
+- The player picks an existing notable who leads a colony, such as Julian Corvane, Zhao Ming, Wei Lanfang, Rook Hale, Samuel Ashby, Ana Clara Ferreira or Leila Mansour.
+- Alternatively, the player creates their own leader for any existing colony, through the same character wizard with leader backgrounds.
+- New colonies come later.
+
+### What the player knows
+
+- **Their own colony's real numbers.** These are now the player's responsibility: population, air reserve, food, power, deuterium, the marks budget and debt, the garrison and ships, and the mood and demands of each interest group.
+- **Everything else** comes through intel: council reports, envoys, spies and the Undercurrent. Fog of war stays strict for other powers.
+
+### Circle, turns and map
+
+- **The circle** becomes a council and household of 5 to 8 named people: security chief, life-support chief, bloc liaison, heir, spouse, rival. Each has loyalty, ambition and secrets. They can betray, be bought, or be lost.
+- **Turns** are monthly orders, written in free text or chosen from suggested decrees. They are resolved together with the other powers' moves; where possible, the player's turn and the world turn share one call to keep the cost per month down. Big moments become person-scale scenes, such as a duel, a riot or a negotiation.
+- **The map** shows the leader's realm: their districts, claims and contested ground, their ships, and what the other powers are doing, as far as the leader knows.
+
+### Prerequisite
+
+Several real playthroughs of Person mode, to tune the world engine.
