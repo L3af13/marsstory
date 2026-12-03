@@ -65,13 +65,16 @@
   function worldReply(p) {
     const M = (/SIMULATE MONTH: (\d{4}-\d{2})/.exec(p) || [])[1] || "?";
     const home = ((/THE PLAYER \(one person[^\n]*\n[^\n]* at ([^(\n]+?) \(/.exec(p) || [])[1] || "Corvane Arcadia").trim();
+    // Spacecraft: a Bastion dropship from the FLEET ROSTER lands at the player's home colony (seen by the player).
+    const drop = (/^\s+- (ship-[\w-]+) \| bastion \| ([^,|]+), Dropship/m.exec(p) || []);
+    window.__dropship = drop[1] ? { id: drop[1], name: drop[2].trim() } : null;
     return {
       summary: `HIDDENSUM ${M}: quiet pressure at Phlegra.`,
       moves: [{ power: "corvane", move: "HIDDENMOVE Julian sends Rourke to the Phlegra line." }, { power: "compact", move: "HIDDENMOVE Qilian rovers sweep Cerberus Fossae for the Crows." }, { power: "earth-accord", move: "HIDDENMOVE Orders an audit of Corvane's claims." }],
       pressures: { earthGrip: { "Corvane Arcadia": 2, "Utopia settlements": -1 }, marsSentiment: 1, colonyRelations: { "Corvane Arcadia__Utopia settlements": -2 } },
       colonies: { "Corvane Arcadia": { stability: -2, mood: "HIDDENMOOD sullen", groups: { "debt-workers": { mood: -3, demand: "HIDDENDEMAND lower store prices" } } } },
       clocks: [{ id: "phlegra", ticks: 1 }],
-      entities: [{ id: "band-ash", to: "Amazonis", status: "HIDDENSTATUS raiding" }],
+      entities: [{ id: "band-ash", to: "Amazonis", status: "HIDDENSTATUS raiding" }, ...(drop[1] ? [{ id: drop[1], to: home, status: "HIDDENSTATUS landed Bastion contractors" }, { id: "ship-qc-21-hengshan", to: "Mars orbit", status: "HIDDENSTATUS netting the Arcadia approach" }] : [])],
       events: [{ day: 5, where: "Phlegra Montes", text: "HIDDENEVENT a claim duel was declared." }],
       leaks: [
         { day: 9, about: home, text: `Shift talk (${M}): store prices at ${home} are going up again.`, kind: "rumour", channel: "gossip", where: home, reliability: 0.5 },
@@ -79,6 +82,8 @@
         { day: 14, about: "The Ash band", text: `UNDERCURRENT-CANARY ${M}`, kind: "band", channel: "undercurrent", where: "Medusae haven", reliability: 0.6, entity: "band-ash" },
         { day: 15, about: "Accord state colony", text: `OFFICIAL-CANARY ${M}`, kind: "news", channel: "official", where: "Accord state colony", reliability: 0.9 },
         { day: 16, about: "Concord lease", text: `COMPANY-CANARY ${M}`, kind: "news", channel: "company", where: "Concord lease", power: "concord", reliability: 0.8 },
+        ...(drop[1] ? [{ day: 7, about: drop[2].trim(), text: `A burning streak across the pink sky (${M}): ${drop[2].trim()} came down on chemical rockets at ${home} with Bastion contractors.`, kind: "fleet", channel: "public", where: home, reliability: 0.9, power: "bastion", entity: drop[1] },
+          { day: 8, about: "Phobos", text: `SHIPSECRET-CANARY ${M}: the Q-ship is loading cutters.`, kind: "fleet", channel: "official", where: "Phobos", reliability: 0.9, power: "frontier", entity: "ship-running-free" }] : []),
         { day: 31, about: "Atlantic Accord", text: `Earth news (${M}): the Accord parliament debates a Mars fuel levy.`, kind: "news", channel: "earth", origin: "earth", reliability: 0.7 },
       ],
       incoming: [{ where: home, text: `INCOMING-CANARY ${M}: a Corvane recruiter for the Phlegra line walks the yards.`, urgency: "medium" }],
