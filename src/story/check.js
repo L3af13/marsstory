@@ -5,6 +5,7 @@ import { SKILLS } from "../rules/skills.js";
 import { settlementBy } from "../rules/places.js";
 import { doctrineBreaches, DOCTRINE_NOTE } from "../rules/ships.js";
 import { normKind } from "../state/intel.js";
+import { normalizeUpdates } from "../author/nudges.js";
 
 const str = (v, max = 4000) => (typeof v === "string" ? v : v == null ? "" : String(v)).replace(/\u0000/g, "").slice(0, max).trim();
 const arr = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
@@ -22,6 +23,7 @@ export function structureProblems(o, { minWords = 60 } = {}) {
   if (o.people != null && !Array.isArray(o.people)) p.push('"people" must be an array.');
   if (o.intel != null && !Array.isArray(o.intel)) p.push('"intel" must be an array.');
   if (o.facts != null && !Array.isArray(o.facts)) p.push('"facts" must be an array of strings.');
+  if (o.nudges != null && !Array.isArray(o.nudges)) p.push('"nudges" must be an array (or omitted).');
   return p;
 }
 
@@ -130,6 +132,7 @@ export function normalizeTurn(o) {
     facts: arr(o.facts).map((f) => str(f, 240)).filter(Boolean).slice(0, 6),
     intel: arr(o.intel).map(normalizeIntel).filter(Boolean).slice(0, 6),
     journal: str(o.journal, 240),
+    nudges: normalizeUpdates(o.nudges), // optional author's-nudge statuses (author/nudges.js); [] when absent
     death: o.death && typeof o.death === "object" ? { cause: str(o.death.cause, 200) || "unknown" } : o.death === true ? { cause: "unknown" } : null,
   };
 }

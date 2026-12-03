@@ -27,7 +27,11 @@ export function install(ctx) {
     let reply = null, source = "drift";
     if (useModel && !blocked && ctx.sample.available) {
       try {
-        const prompt = worldTurnPrompt({ world: w, canonDigest: ctx.canon.digest, month, player: playerSummary(s, w), calendarNote: calendarNote(month, w) });
+        // world:before lets other modules add prompt sections (e.g. the author's world-scope nudges)
+        const sections = [];
+        const addPromptSection = (title, text) => { if (title && text) sections.push({ title: String(title).slice(0, 80), text: String(text).slice(0, 6000) }); };
+        await ctx.hooks.emit("world:before", { month, key, state: ctx.state, addPromptSection });
+        const prompt = worldTurnPrompt({ world: w, canonDigest: ctx.canon.digest, month, player: playerSummary(s, w), calendarNote: calendarNote(month, w), sections });
         const { out } = await ctx.sample.jsonChecked(prompt, { modelTier: "default", label: "The world turns" }, (o) => worldTurnProblems(o, ctx.state.world, { geo }));
         if (out && typeof out === "object" && !Array.isArray(out)) { reply = out; source = "model"; }
       } catch (e) {
@@ -53,6 +57,7 @@ export function install(ctx) {
       W.incoming = (W.incoming || []).filter((i) => i.expires >= today);
       W.lastTurn = key; W.turns = (W.turns || 0) + 1; W.lastRunTime = st.time;
     });
+    await ctx.hooks.emit("world:after", { month, key, source, reply, state: ctx.state });
     return { month, source, routed };
   }
 

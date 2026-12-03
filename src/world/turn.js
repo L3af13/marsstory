@@ -41,7 +41,7 @@ export const WORLD_FORMAT = `{"summary": "2-4 sentences: what happened on Mars t
  "leaks": [{"day": 14, "about": "subject (place, power or person)", "text": "the item as someone would hear or read it", "kind": "${INTEL_KINDS.join("|")}", "channel": "${CHANNELS.join("|")}", "where": "place it concerns", "reliability": 0.6, "power": "power id it concerns", "entity": "entity id if about one", "origin": "mars|earth"}],
  "incoming": [{"where": "settlement or place", "text": "a situation that could walk into the player's life in the next weeks", "urgency": "low|medium|high", "expires": "YYYY-MM-DD"}]}`;
 
-export function worldTurnPrompt({ world, canonDigest, month, player, calendarNote }) {
+export function worldTurnPrompt({ world, canonDigest, month, player, calendarNote, sections = [] }) {
   const c = compactWorld(world);
   const from = `${month}-01`, to = `${month}-${String(monthDays(month)).padStart(2, "0")}`;
   return `YOU ARE THE WORLD ENGINE of a Mars story game set in the 2110s. You are not the narrator and nobody reads your reply as prose. You move the hidden world one month forward: every power acts on its own goals, pressures shift, slow countdowns tick, vehicles and bands move, and a few things leak out as news and rumour.
@@ -90,7 +90,7 @@ ${c.ev}
 EARTH ORDERS IN TRANSIT (act on any that reach Mars this month)
 ${c.orders}
 
-THE PLAYER (one person; their effect is indirect)
+${sections.map((x) => `${String(x.title).toUpperCase()}\n${x.text}\n\n`).join("")}THE PLAYER (one person; their effect is indirect)
 ${player}
 
 Return ONLY one JSON object in this format (omit empty parts or use []/{}):
@@ -142,7 +142,7 @@ export function worldTurnProblems(o, world, { geo } = {}) {
   const p = [];
   if (!o || typeof o !== "object" || Array.isArray(o)) return ["Reply must be one JSON object."];
   if (o.moves != null && !Array.isArray(o.moves)) p.push('"moves" must be an array.');
-  for (const k of ["clocks", "entities", "events", "leaks", "incoming"]) if (o[k] != null && !Array.isArray(o[k])) p.push(`"${k}" must be an array.`);
+  for (const k of ["clocks", "entities", "events", "leaks", "incoming", "nudges"]) if (o[k] != null && !Array.isArray(o[k])) p.push(`"${k}" must be an array.`);
   const moves = A(o.moves);
   const unknown = [...new Set(moves.map((m) => O(m).power).filter((id) => !world.powers[id]))];
   if (unknown.length) p.push(`Unknown power ids: ${unknown.slice(0, 5).join(", ")}. Use only the ids listed under THE POWERS.`);

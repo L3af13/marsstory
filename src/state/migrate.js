@@ -3,6 +3,8 @@ import { fixText } from "../core/text.js";
 import { SCHEMA_VERSION, emptyWorld } from "./schema.js";
 import { SKILLS } from "../rules/skills.js";
 import { cleanShip, collapseIntel } from "./intel.js";
+import { sanitizeNudges } from "../author/nudges.js";
+import { sanitizeAsks } from "../author/ask.js";
 
 const S = (v, max = 2000) => (typeof v === "string" ? fixText(v).slice(0, max) : v == null ? "" : String(v).slice(0, max));
 const N = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
@@ -65,6 +67,7 @@ export function sanitize(s) {
     // duplicates about the same subject (older builds appended one per storyteller turn) collapse into one
     intel: collapseIntel(A(s.intel).map((i) => ({ ...O(i), id: S(O(i).id, 40), about: S(O(i).about, 80), kind: S(O(i).kind, 40), text: S(O(i).text, 500), source: S(O(i).source, 20), reliability: Math.max(0, Math.min(1, N(O(i).reliability, 0.5))), asOf: S(O(i).asOf, 20), where: S(O(i).where, 80), ship: cleanShip(O(i).ship) || undefined, ...(N(O(i).history, 0) > 1 ? { history: Math.round(N(O(i).history)), firstAsOf: S(O(i).firstAsOf || O(i).asOf, 20) } : {}) }))),
     world: { ...emptyWorld(), ...O(s.world) },
+    nudges: sanitizeNudges(s.nudges), asks: sanitizeAsks(s.asks),
     settings: { tier: "default", showSuggestions: true, ...O(s.settings) },
     meta: { turns: 0, lastCondense: 0, opened: false, ...O(s.meta) },
   };

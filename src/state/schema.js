@@ -14,6 +14,7 @@ export function newGame(player, { time = START_TIME } = {}) {
     scene: { text: "", choices: [], location: player.location, present: [] },
     log: [], chronicle: [], facts: [], journal: [], intel: [],
     world: emptyWorld(),
+    nudges: [], asks: [], // private author's tools (SPEC §15): shown only in their panels
     settings: { tier: "default", showSuggestions: true },
     meta: { turns: 0, lastCondense: 0, opened: false },
   };
