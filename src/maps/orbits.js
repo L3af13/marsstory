@@ -175,3 +175,14 @@ export function nextOpposition(date) { const e = eventsAfter("opposition", toMs(
 export function nextConjunction(date) { const e = eventsAfter("conjunction", toMs(date), 1)[0]; return e ? isoDay(e.t) : null; }
 export function oppositions(from, n) { return eventsAfter("opposition", toMs(from), n).map((e) => isoDay(e.t)); }
 export function conjunctions(from, n) { return eventsAfter("conjunction", toMs(from), n).map((e) => isoDay(e.t)); }
+/** Points [[x, y], ...] (AU, ecliptic plane) tracing a body's orbit at a date, for drawing. */
+export function orbitPath(name, date, n = 160) {
+  const t = toMs(date), p = [];
+  let period;
+  if (EL[name]) { const a = EL[name][0][0]; period = 365.25 * Math.pow(a, 1.5); }
+  else if (MINOR[name]) period = 365.25 * Math.pow(MINOR[name][0], 1.5);
+  else return p;
+  // sample by time over one period with the elements frozen at `date` (fine for drawing)
+  for (let i = 0; i < n; i++) { const b = bodyAt(name, t + (i / n) * period * DAY); p.push([b.x, b.y]); }
+  return p;
+}
