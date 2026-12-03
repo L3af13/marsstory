@@ -8,3 +8,13 @@ Things the game needed that the bible doesn't settle. Phase 1 uses the placehold
 - **Mars-born limit.** Oldest Mars-born = year − 2092 (so 18 in 2110), and never older than their home colony. Bustani (2109), Concord lease (2105), Bountiful (2103) and Sol Nascente (2102) therefore have no playable Mars-born at the start.
 - **Player's faction** follows the home colony's holder (Utopia → Qilian Corps, Arcadia → House Corvane, Sol Nascente → Sol Nascente, Concord lease → Khatri-Mansour, Bustani → Bustani consortium, Bountiful → the Church, Gaia's Gate → Gaia's Gate, others → the bloc state).
 - **Backgrounds** (debt-worker, Rush orphan, disgraced child of a house, Qilian soldier-builder, Phobos dockhand, runaway Saint, ex-dustrider, Steward pilgrim, failed claimant's child): their starting marks, debt and skills are game rules, not canon. A "disgraced child of a house" is told to be a cadet branch or lesser house, never a hidden child of a canon notable.
+
+## Phase 2 (the living world) placeholders
+
+Game rules in `src/world/`, not canon. Change them here first if canon decides otherwise.
+
+- **Frontier convoys.** One per transfer window, leaving Luna three weeks after the window opens and reaching Phobos about 160 days later (the bible only says "months"). The first in play leaves on about 30 Mar 2110 and arrives about 6 Sep 2110.
+- **Earth news delay.** Earth news reaches Mars colonists about 5 days after the event (relay plus bloc curation). Anything due during the Silence waits until the day after it ends. Earth powers act only through orders that reach Mars 2 to 4 months later.
+- **Dust storm season.** Regional storms cluster at Ls 180–330. Ls is approximated as uniform from the start of Mars Year 37 (26 Dec 2022).
+- **Hidden starting numbers.** Each settlement's Earth grip (for example Zhurong 84, Arcadia 45, Gaia's Gate 4), colony relations by bloc pair (Compact–Corvane 18, League–Bustani 85, and so on), interest groups and their moods, and the slow clocks (the Corvane succession, Arcadia labour, Phlegra, the hunt for the Crows, Bustani's money, and others) are derived from the bible's prose, not stated in it.
+- **Ground speeds** used to check world moves: crawlers about 60 km a day; road trains about 450 km a day; rovers, bands and garrisons about 350 km a day.

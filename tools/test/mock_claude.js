@@ -10,6 +10,7 @@
   function reply(input) {
     const p = text(input);
     window.__prompts.push(p);
+    if (p.includes("YOU ARE THE WORLD ENGINE")) return worldReply(p); // Phase 2
     if (p.includes("You keep the memory")) return { summary: "Earlier, the colonist worked shifts, argued with the boss and kept a secret.", mergedFacts: [] };
     if (p.includes("This is the opening of the story")) {
       const m = /THE PLAYER'S CIRCLE[^\n]*\n(\[[\s\S]*?\n\])/.exec(p);
@@ -34,6 +35,29 @@
       facts: [`Fact from turn ${turnNo}.`],
       intel: [{ about: "Bastion station", text: `Convoy escorts doubled (turn ${turnNo}).`, source: "told", reliability: 0.7, where: "Bastion station" }],
       journal: `Turn ${turnNo}: ${act.slice(0, 40)}`, death: null,
+    };
+  }
+  // ---- Phase 2: schema-valid world-turn replies, with canaries that must never reach the DOM ----
+  function worldReply(p) {
+    const M = (/SIMULATE MONTH: (\d{4}-\d{2})/.exec(p) || [])[1] || "?";
+    const home = ((/THE PLAYER \(one person[^\n]*\n[^\n]* at ([^(\n]+?) \(/.exec(p) || [])[1] || "Corvane Arcadia").trim();
+    return {
+      summary: `HIDDENSUM ${M}: quiet pressure at Phlegra.`,
+      moves: [{ power: "corvane", move: "HIDDENMOVE Julian sends Rourke to the Phlegra line." }, { power: "compact", move: "HIDDENMOVE Qilian rovers sweep Cerberus Fossae for the Crows." }, { power: "earth-accord", move: "HIDDENMOVE Orders an audit of Corvane's claims." }],
+      pressures: { earthGrip: { "Corvane Arcadia": 2, "Utopia settlements": -1 }, marsSentiment: 1, colonyRelations: { "Corvane Arcadia__Utopia settlements": -2 } },
+      colonies: { "Corvane Arcadia": { stability: -2, mood: "HIDDENMOOD sullen", groups: { "debt-workers": { mood: -3, demand: "HIDDENDEMAND lower store prices" } } } },
+      clocks: [{ id: "phlegra", ticks: 1 }],
+      entities: [{ id: "band-ash", to: "Amazonis", status: "HIDDENSTATUS raiding" }],
+      events: [{ day: 5, where: "Phlegra Montes", text: "HIDDENEVENT a claim duel was declared." }],
+      leaks: [
+        { day: 9, about: home, text: `Shift talk (${M}): store prices at ${home} are going up again.`, kind: "rumour", channel: "gossip", where: home, reliability: 0.5 },
+        { day: 12, about: "Phlegra Montes", text: `Colony feed (${M}): Corvane and Qilian crews faced off on the Phlegra glacier line.`, kind: "incident", channel: "public", where: "Phlegra Montes", reliability: 0.8, power: "corvane" },
+        { day: 14, about: "The Ash band", text: `UNDERCURRENT-CANARY ${M}`, kind: "band", channel: "undercurrent", where: "Medusae haven", reliability: 0.6, entity: "band-ash" },
+        { day: 15, about: "Accord state colony", text: `OFFICIAL-CANARY ${M}`, kind: "news", channel: "official", where: "Accord state colony", reliability: 0.9 },
+        { day: 16, about: "Concord lease", text: `COMPANY-CANARY ${M}`, kind: "news", channel: "company", where: "Concord lease", power: "concord", reliability: 0.8 },
+        { day: 31, about: "Atlantic Accord", text: `Earth news (${M}): the Accord parliament debates a Mars fuel levy.`, kind: "news", channel: "earth", origin: "earth", reliability: 0.7 },
+      ],
+      incoming: [{ where: home, text: `INCOMING-CANARY ${M}: a Corvane recruiter for the Phlegra line walks the yards.`, urgency: "medium" }],
     };
   }
   const sample = async (input, opts = {}) => ({ text: JSON.stringify(reply(input)) });
