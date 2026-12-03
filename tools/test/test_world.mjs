@@ -11,10 +11,12 @@ import { storytellerSection, notePlayerEffects, playerSummary } from "../../src/
 import { earthArrival, convoyAt, prevMonth, solarLongitude } from "../../src/world/schedule.js";
 import { nextSilence } from "../../src/rules/calendar.js";
 import { POWERS, INTEL_KINDS, BODIES } from "../../src/world/data.js";
+import { setCatalog } from "../../src/rules/ships.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const places = JSON.parse(fs.readFileSync(path.join(ROOT, "data/places.json"), "utf8"));
 const canon = { places, digest: JSON.parse(fs.readFileSync(path.join(ROOT, "data/canon.json"), "utf8")).digest };
+setCatalog(JSON.parse(fs.readFileSync(path.join(ROOT, "data/ships.json"), "utf8"))); // the page does this at boot
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "  ok    " : "  FAIL  ") + m); if (!c) fails++; };
 const geo = createGeo(places);
@@ -35,7 +37,7 @@ ok(Object.keys(w.powers).length === POWERS.length && w.powers.corvane.goals.some
 ok(Object.keys(w.pressures.colonyRelations).length === 45, "45 pairwise colony relations");
 ok(w.colonies["Bountiful"].stats.airReserveDays === 240 && w.colonies["Bustani"].stats.airReserveDays === 45, "colony stats from canon");
 ok(Object.values(w.colonies).every((c) => Object.keys(c.groups).length >= 3), "every colony has interest groups");
-ok(Object.values(w.entities).filter((e) => e.kind !== "convoy").every((e) => e.pos || e.body), "every entity has a position or body");
+ok(Object.values(w.entities).filter((e) => e.kind !== "convoy").every((e) => e.pos || e.body || e.route), "every entity has a position, a body or a route (convoy escorts)");
 ok(w.entities["band-crows"] && Math.abs(w.entities["band-crows"].pos.lon - 170.03) < 0.1, "band position from atlas region");
 ok(w.clocks.length >= 12 && w.clocks.every((c) => c.hidden && c.ticks <= c.max), "hidden clocks seeded");
 ok(JSON.stringify(w).length < 120000, `world fits a save doc (${JSON.stringify(w).length} chars)`);
@@ -43,6 +45,8 @@ ok(JSON.stringify(w).length < 120000, `world fits a save doc (${JSON.stringify(w
 console.log("== schedule ==");
 const conv = convoyAt("2110-05-01");
 ok(conv && conv.status === "in transit" && conv.arrive > "2110-05-01", `convoy in transit in May 2110 (${conv && conv.depart} -> ${conv && conv.arrive})`);
+const transit = conv ? (Date.parse(conv.arrive) - Date.parse(conv.depart)) / 864e5 : 0;
+ok(transit >= 213 && transit <= 274, `convoy transit is a slow window transfer of 7-9 months (${transit} days)`);
 ok(prevMonth("2110-01") === "2109-12", "prevMonth wraps the year");
 ok(solarLongitude("2022-12-26") === 0, "Ls 0 at MY37 start");
 const sil = nextSilence("2111-01-01");
@@ -135,7 +139,7 @@ const tags = notePlayerEffects(PW, st, { action: "I talk the crew into a slowdow
 ok(tags.includes("labour") && PW.colonies["Corvane Arcadia"].groups["debt-workers"].mood < w.colonies["Corvane Arcadia"].groups["debt-workers"].mood, "player labour action nudges the debt-workers' mood");
 ok(/slowdown/.test(playerSummary({ ...st, log: [{ t: "2110-03-02", kind: "player", text: "organise a slowdown" }] }, PW)), "player summary carries recent actions");
 const prompt = worldTurnPrompt({ world: w, canonDigest: canon.digest, month: "2110-03", player: "P", calendarNote: calendarNote("2110-03", w) });
-ok(/SIMULATE MONTH: 2110-03/.test(prompt) && /Air Rule/.test(prompt) && prompt.length < 40000, `world prompt built (${prompt.length} chars)`);
+ok(/SIMULATE MONTH: 2110-03/.test(prompt) && /Air Rule/.test(prompt) && prompt.length < 44000, `world prompt built (${prompt.length} chars; the fleet roster adds ~3.6 KB)`);
 ok(scheduledLeaks({ entities: { c: { kind: "convoy", route: { from: "Luna", to: "Mars", depart: "2110-03-29", arrive: "2110-09-05" } } } }, "2110-03").length === 1, "convoy departure leak scheduled");
 
 console.log(fails ? `\nFAILED: ${fails}` : "\nALL PASSED");

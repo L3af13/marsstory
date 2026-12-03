@@ -1,10 +1,12 @@
 // The monthly world turn (SPEC §7, Phase 2): one storyteller call per game month, or a small
 // deterministic drift when the storyteller is unavailable. Builds the hidden prompt, validates the
 // reply against canon rules, and applies it to state.world. Pure functions (no DOM, no capabilities).
-import { POWERS, CLOCKS, INTEL_KINDS, ENTITY_KINDS, CHANNELS, SPEED_KM_DAY, relKey, isEarthPower } from "./data.js";
+import { POWERS, CLOCKS, INTEL_KINDS, ENTITY_KINDS, CHANNELS, SPEED_KM_DAY, BODIES, relKey, isEarthPower } from "./data.js";
 import { moveToward, distanceKm, jitter } from "./geo.js";
 import { addDays, dayOf, monthDays, solarLongitude, stormSeason, convoyAt, silenceAt } from "./schedule.js";
 import { nextWindow, nextSilence } from "../rules/calendar.js";
+import * as ships from "../rules/ships.js";
+import { fleetRoster } from "./fleet.js";
 
 const S = (v, n = 300) => (typeof v === "string" ? v : v == null ? "" : String(v)).replace(/\u0000/g, "").trim().slice(0, n);
 const A = (v) => (Array.isArray(v) ? v : []);
@@ -23,10 +25,10 @@ export function compactWorld(world) {
   const col = Object.entries(world.colonies).map(([n, c]) => `- ${n} (${c.holder}): pop ${c.stats.population}, Mars-born ${c.stats.marsBorn}, air reserve ${c.stats.airReserveDays} days, food grown ${c.stats.foodLocalPct}%, stability ${c.stats.stability}/100, deuterium ${c.stats.deuterium}/5, security ${c.stats.garrison}, Earth grip ${world.pressures.earthGrip[n] ?? "?"}/100. Mood: ${c.mood}. Groups: ${Object.entries(c.groups).map(([gid, g]) => `${gid} "${g.label}" mood ${g.mood} wants ${g.demand}`).join("; ")}`).join("\n");
   const rel = Object.entries(world.pressures.colonyRelations).map(([k, v]) => `${k.replace("__", " ~ ")} ${v}`).join("; ");
   const clocks = world.clocks.map((c) => `- ${c.id}: ${c.label} ${c.ticks}/${c.max}${c.ticks >= c.max ? " RIPE: resolve it this month" : ""}${c.auto ? " (driven by the calendar)" : ""}${c.where ? " at " + c.where : ""}${c.fill ? " | when full: " + c.fill : ""}`).join("\n");
-  const ents = Object.entries(world.entities).map(([id, e]) => `- ${id} | ${e.kind} | ${e.owner} | ${e.label} | ${e.body ? "at " + e.body : e.pos ? `at ${e.at || "?"} (${e.pos.lon.toFixed(1)}E, ${e.pos.lat.toFixed(1)})` : "position unknown"}${e.route ? ` | route ${e.route.from} -> ${e.route.to}${e.route.depart ? ` departs ${e.route.depart} arrives ${e.route.arrive}` : ""}` : ""}${e.dest ? " | heading for " + e.dest : ""}${e.eta ? " eta " + e.eta : ""} | ${e.status || ""}`).join("\n");
+  const ents = Object.entries(world.entities).filter(([, e]) => !e.ship).map(([id, e]) => `- ${id} | ${e.kind} | ${e.owner} | ${e.label} | ${e.body ? "at " + e.body : e.pos ? `at ${e.at || "?"} (${e.pos.lon.toFixed(1)}E, ${e.pos.lat.toFixed(1)})` : "position unknown"}${e.route ? ` | route ${e.route.from} -> ${e.route.to}${e.route.depart ? ` departs ${e.route.depart} arrives ${e.route.arrive}` : ""}` : ""}${e.dest ? " | heading for " + e.dest : ""}${e.eta ? " eta " + e.eta : ""} | ${e.status || ""}`).join("\n");
   const ev = A(world.events).slice(-10).map((e) => `- ${e.t} ${e.where}: ${e.text}`).join("\n") || "- none yet";
   const orders = A(world.orders).map((o) => `- from ${o.power} (sent ${o.sent}, reaches Mars ${o.arrives}): ${o.text}`).join("\n") || "- none";
-  return { pw, col, rel, clocks, ents, ev, orders };
+  return { pw, col, rel, clocks, ents, ev, orders, fleet: fleetRoster(world) };
 }
 
 export const WORLD_FORMAT = `{"summary": "2-4 sentences: what happened on Mars this month (hidden log)",
@@ -34,8 +36,8 @@ export const WORLD_FORMAT = `{"summary": "2-4 sentences: what happened on Mars t
  "pressures": {"earthGrip": {"<settlement>": 2}, "marsSentiment": 1, "colonyRelations": {"<settlement A>__<settlement B>": -3}},
  "colonies": {"<settlement>": {"stability": -2, "airReserveDays": -5, "foodLocalPct": 0, "mood": "one line", "groups": {"<group id>": {"mood": -4, "demand": "optional new demand"}}}},
  "clocks": [{"id": "clock id", "ticks": 1}, {"id": "ripe clock id", "resolved": true}, {"id": "new-clock-id", "label": "new slow countdown", "max": 8, "ticks": 1, "where": "place"}],
- "entities": [{"id": "entity id or new id", "kind": "fleet|convoy|garrison|band|crawlerFleet|roadTrain|storm|tanker", "owner": "power id", "label": "for new entities", "to": "place it moved to or is now at", "dest": "where it is heading", "eta": "YYYY-MM-DD", "status": "short", "remove": false}],
- "events": [{"day": 12, "where": "place", "text": "what happened", "public": false}],
+ "entities": [{"id": "entity id or new id", "kind": "fleet|convoy|garrison|band|crawlerFleet|roadTrain|storm|tanker|ship", "owner": "power id", "label": "for new entities", "to": "place it moved to or is now at", "dest": "where it is heading", "eta": "YYYY-MM-DD", "status": "short", "remove": false, "ship": {"class": "only for a NEW ship: a class from the canon list", "variant": "optional"}}],
+ "events": [{"day": 12, "where": "place", "text": "what happened", "public": false, "breach": {"rule": "torch|scar", "cause": "ONLY for a deliberate, infamous breach of doctrine: who did it and why"}}],
  "leaks": [{"day": 14, "about": "subject (place, power or person)", "text": "the item as someone would hear or read it", "kind": "${INTEL_KINDS.join("|")}", "channel": "${CHANNELS.join("|")}", "where": "place it concerns", "reliability": 0.6, "power": "power id it concerns", "entity": "entity id if about one", "origin": "mars|earth"}],
  "incoming": [{"where": "settlement or place", "text": "a situation that could walk into the player's life in the next weeks", "urgency": "low|medium|high", "expires": "YYYY-MM-DD"}]}`;
 
@@ -52,7 +54,8 @@ RULES (must hold)
 - The Air Rule holds: nobody attacks a colony's shared life support. Almost never break it; if a desperate band does, every power turns on them.
 - Guns are rare and remarkable; fights use blades. No open shooting, no battles. Keep things deniable; don't embarrass the blocs.
 - Travel takes time: crawlers about 60 km a day, road trains and rovers a few hundred km a day, storms spread over weeks. Moves must fit within one month.
-- Earth is months away. Earth powers (kind "earth") never react to this month's Mars events: their moves are orders that reach Mars two to four months later. Margaret Corvane decides from Earth, months behind events. A warship or reinforcement can arrive only with a convoy. ${calendarNote}
+- Ships: use the FLEET ROSTER (move a ship by its id; refer to ships by name and class). Fitting moves: patrols and customs inspections on the Phobos approaches, escorting tankers and convoys, an interdictor netting an orbit, cutters boarding a crippled ship (boarding fights are blade fights), a courier run, tugs salvaging the Scar, landers on their runs, a dropship landing troops, vehicles or cargo at a surface place ("to" a place on Mars; everyone sees the burning streak). Only landers, dropships and drop pods go to the surface; every other ship stays in orbit. Scar doctrine and the Torch Rule hold: nobody shatters ships near Phobos or Luna, no nukes near a moon, no fusion torch in low orbit or near the surface. A deliberate breach is almost unthinkable and infamous: only with an event carrying "breach" {rule, cause}, and every power reacts. Ships secret to their owner (SECRET) never appear in public or gossip leaks as what they really are. New ships at Mars come only from the roster's carriers (dropships, cutters) or arrive from Earth: haulers and tankers with the convoys (7-9 months), couriers and warships burning hard (3-4 months, ruinously expensive, a political event).
+- Earth is months away. Earth powers (kind "earth") never react to this month's Mars events: their moves are orders that reach Mars two to four months later. Margaret Corvane decides from Earth, months behind events. A warship or reinforcement arrives with a convoy, or burns hard from Earth for 3-4 months at ruinous cost. ${calendarNote}
 - The player is one person. Their effect on the world is indirect but real: let the powers react to the situations the player has changed (a slowdown, a rumour spread, a debt paid, a fight won), never to the player as a hero unless they are already known.
 - Clocks: tick clocks whose pressure grew (1, rarely 2). A clock marked RIPE must be resolved this month (an event, a leak, maybe an incoming situation) and reported with "resolved": true. You may open a new clock for a new slow threat.
 - Pressures move slowly: Earth grip and Mars sentiment by a few points at most, colony relations by a few points.
@@ -75,8 +78,11 @@ Mars sentiment (shared Martian identity, independence feeling): ${world.pressure
 CLOCKS (hidden countdowns)
 ${c.clocks}
 
-ENTITIES (vehicles, garrisons, bands, fleets, storms; positions as lon 0-360 E, lat)
+ENTITIES (vehicles, garrisons, bands, storms; positions as lon 0-360 E, lat)
 ${c.ents}
+
+FLEET ROSTER (by group: id | owner power | name, class (variant), condition; small craft carried | where | status)
+${c.fleet}
 
 RECENT WORLD EVENTS
 ${c.ev}
@@ -105,8 +111,34 @@ export function calendarNote(month, world) {
   ].filter(Boolean).join(" ");
 }
 
+// ---------------- spacecraft: doctrine and the Torch Rule ----------------
+const BODY_RE = /\b(Phobos|Stickney|Deimos|Luna|lunar|the Moon|Scar|Ceres|Vesta|the Belt|Earth|orbit|in transit)\b/i;
+const isSurface = (to, geo) => { const w = S(to, 80); if (!w) return false; if (geo) { const r = geo.resolve(w); if (r) return r.lon != null; } return !BODY_RE.test(w); };
+// Rules a reply owns up to breaking (a move or event with "breach": {rule, cause}).
+const allowedBreaches = (o) => new Set([...A(o.moves), ...A(o.events)].map((x) => ships.deliberateBreach(O(x))?.rule).filter(Boolean));
+// Undeclared doctrine breaches in one text: leaks may report a breach the reply declared elsewhere.
+function undeclared(text, item, allowed, isLeak = false) {
+  const own = ships.deliberateBreach(O(item));
+  return ships.doctrineBreaches([text]).filter((b) => !(own && own.rule === b.rule) && !(isLeak && allowed.has(b.rule)));
+}
+export function doctrineIssues(o, world, geo) {
+  const out = [], allowed = allowedBreaches(o);
+  const add = (list, kind) => { for (const b of list) out.push({ ...b, kind }); };
+  for (const m of A(o.moves)) add(undeclared(S(O(m).move, 400), m, allowed), "move");
+  for (const e of A(o.events)) add(undeclared(S(O(e).text, 400), e, allowed), "event");
+  for (const l of A(o.leaks)) add(undeclared(S(O(l).text, 400), l, allowed, true), "leak");
+  for (const e of A(o.entities)) {
+    const ee = O(e); add(undeclared(S(ee.status, 200), e, allowed), "entity");
+    const ent = world && world.entities ? world.entities[S(ee.id, 60)] : null;
+    const cls = ent?.ship?.class || (ee.ship && S(O(ee.ship).class, 40));
+    if (cls && !ships.GROUND_CLASSES.includes(classOf(cls)) && ee.to && isSurface(ee.to, geo)) out.push({ rule: "torch", kind: "ground", text: `${S(ee.id, 60)} (${cls}) sent to ${S(ee.to, 80)}` });
+  }
+  return out;
+}
+const classOf = (c) => (ships.catalog() ? ships.classBy(c)?.class || S(c, 40) : S(c, 40));
+
 // ---------------- validation ----------------
-export function worldTurnProblems(o, world) {
+export function worldTurnProblems(o, world, { geo } = {}) {
   const p = [];
   if (!o || typeof o !== "object" || Array.isArray(o)) return ["Reply must be one JSON object."];
   if (o.moves != null && !Array.isArray(o.moves)) p.push('"moves" must be an array.');
@@ -133,14 +165,27 @@ export function worldTurnProblems(o, world) {
   if (A(o.leaks).length > LIMITS.leaks) p.push(`At most ${LIMITS.leaks} leaks.`);
   const earthNow = moves.filter((m) => { const pw = POWERS.find((x) => x.id === O(m).power); return isEarthPower(pw) && /\b(arriv\w*|land\w*|reinforc\w*)\b[^.]{0,30}\b(this month|now|today|immediately)\b/i.test(S(O(m).move)); });
   if (earthNow.length) p.push("Earth is months away: Earth powers' moves are orders that reach Mars two to four months later, not this month.");
+  // spacecraft
+  for (const d of doctrineIssues(o, world, geo).slice(0, 4)) {
+    if (d.kind === "ground") p.push(`The Torch Rule: ${d.text}, but only landers, dropships and drop pods go to the surface; keep that ship in orbit or at Phobos.`);
+    else p.push(`${ships.DOCTRINE_NOTE[d.rule]} This ${d.kind} breaks it: "${d.text}". Rewrite it (cripple drives and radiators, board with blades; aerobrake and land on chemical rockets), or, only if it is a deliberate and infamous breach, put it in an event with "breach": {"rule": "${d.rule}", "cause": "who and why"}.`);
+  }
+  if (ships.catalog()) for (const e of A(o.entities)) {
+    const ee = O(e); if (!ee.ship || (world.entities || {})[S(ee.id, 60)]) continue;
+    const cls = S(O(ee.ship).class, 40);
+    if (!ships.classBy(cls)) p.push(`New ship ${S(ee.id, 60) || "(no id)"}: "${cls}" is not a ship class. Use one of: ${ships.classNames().join(", ")}.`);
+    else if (!ships.canOwn(ee.owner, cls)) p.push(`New ship ${S(ee.id, 60)}: ${ships.ownerName(ee.owner)} can't own a ${ships.classBy(cls).class}.`);
+  }
   return p;
 }
 
 // ---------------- apply ----------------
 // Returns {leaks: [normalised leaks], applied: {...counts}}. Mutates world.
 export function applyWorldTurn(world, o, { month, key, geo, rand, source = "model" }) {
-  const res = { leaks: [], moves: 0, entityMoves: 0, clockTicks: 0, events: 0 };
+  const res = { leaks: [], moves: 0, entityMoves: 0, clockTicks: 0, events: 0, breaches: 0, dropped: 0 };
   const date = (d) => dayOf(month, d);
+  const allowed = allowedBreaches(o);
+  const bad = (text, item, isLeak) => { const u = undeclared(text, item, allowed, isLeak); if (u.length) res.dropped++; return u.length > 0; };
   // moves
   const per = {};
   for (const m of A(o.moves).slice(0, LIMITS.moves)) {
@@ -148,6 +193,7 @@ export function applyWorldTurn(world, o, { month, key, geo, rand, source = "mode
     if (!pw || !text) continue;
     per[id] = (per[id] || 0) + 1; if (per[id] > LIMITS.movesPerPower) continue;
     if (AIR_RE.test(text) && !/\b(refus|kept|never|nobody|no one)\w*/i.test(text)) continue; // never apply an Air Rule break the checks didn't fix
+    if (bad(text, m)) continue; // nor a doctrine breach the model didn't own up to
     const def = POWERS.find((x) => x.id === id);
     if (isEarthPower(def)) {
       const sent = date(m.day || 15);
@@ -195,8 +241,23 @@ export function applyWorldTurn(world, o, { month, key, geo, rand, source = "mode
     const ee = O(e); const id = S(ee.id, 60); if (!id) continue;
     let ent = world.entities[id];
     if (ee.remove) { if (ent && ent.kind !== "convoy") delete world.entities[id]; continue; }
-    if (!ent) {
-      if (!ENTITY_KINDS.includes(ee.kind) || Object.keys(world.entities).length >= 60) continue;
+    if (S(ee.status) && bad(S(ee.status, 200), e)) delete ee.status;
+    const cls = ent?.ship?.class || (ee.ship && ships.catalog() ? ships.classBy(S(O(ee.ship).class, 40))?.class : null);
+    if (cls && !ships.GROUND_CLASSES.includes(cls) && ee.to && isSurface(ee.to, geo)) { res.dropped++; continue; } // the Torch Rule: warships never land
+    if (!ent && ee.ship && ships.catalog()) {
+      if (!cls || Object.keys(world.entities).length >= 90) continue;
+      const sh = O(ee.ship); let ship;
+      const want = S(sh.name, 60), famous = ships.famousNames().map((n) => n.toLowerCase());
+      const taken = ships.namesInState({ world });
+      const nameOk = want && !famous.includes(want.toLowerCase()) && ![...taken].some((n) => n.toLowerCase() === want.toLowerCase());
+      try { ship = ships.makeShip({ owner: ee.owner, cls, variant: S(sh.variant, 40), condition: S(sh.condition, 20), rng: rand, state: { world }, ...(nameOk ? { name: want } : {}) }); } catch { continue; }
+      const r = geo.resolve(ee.to || ee.at);
+      const nid = id && !world.entities[id] ? id : ship.id;
+      ent = world.entities[nid] = { kind: ships.entityKindForClass(ship.class), owner: S(ee.owner, 40), label: `${ship.name} (${ship.owner} ${ship.class.toLowerCase()})`, at: r?.name || S(ee.to, 80) || "Mars orbit",
+        pos: r && r.lon != null ? { lon: r.lon, lat: r.lat } : null, ...(r?.body ? { body: r.body } : !r ? { body: "Mars" } : {}), route: null, dest: null, eta: null, status: S(ee.status, 120) || "", group: S(ee.group || ee.label, 80) || ship.owner, ship };
+      res.entityMoves++;
+    } else if (!ent) {
+      if (!ENTITY_KINDS.includes(ee.kind) || Object.keys(world.entities).length >= 90) continue;
       const r = geo.resolve(ee.to || ee.at);
       ent = world.entities[id] = { kind: ee.kind, owner: S(ee.owner, 40), label: S(ee.label || id, 120), at: r?.name || S(ee.to, 80), pos: r && r.lon != null ? { lon: r.lon, lat: r.lat } : null, ...(r?.body ? { body: r.body } : {}), route: null, dest: null, eta: null, status: S(ee.status, 120) || "" };
       res.entityMoves++;
@@ -214,10 +275,25 @@ export function applyWorldTurn(world, o, { month, key, geo, rand, source = "mode
     if (S(ee.dest)) ent.dest = S(ee.dest, 80);
     if (/^\d{4}-\d{2}-\d{2}$/.test(S(ee.eta))) ent.eta = S(ee.eta);
     if (S(ee.status)) ent.status = S(ee.status, 120);
+    // a ship leaving for Earth or Luna: haulers and tankers fly the slow transfer, couriers and warships burn hard
+    if (ent.ship && S(ee.dest) && !ent.escort && /\b(Earth|Luna|lunar)\b/i.test(ee.dest) && !(ent.route && ent.route.to !== "Mars")) {
+      const depart = date(ee.day || 15), to = /Earth/i.test(ee.dest) ? "Earth" : "Luna";
+      const arrive = /^\d{4}-\d{2}-\d{2}$/.test(S(ee.eta)) ? S(ee.eta) : addDays(depart, ships.transitDays(ent.ship.class, nextWindow(depart)?.transitDays || 259));
+      ent.route = { from: "Mars", to, depart, arrive }; ent.eta = arrive; delete ent.body; ent.pos = null; ent.at = `in transit to ${to}`;
+    }
   }
   // events
   for (const ev of A(o.events).slice(0, LIMITS.events)) {
     const text = S(O(ev).text, 300); if (!text) continue;
+    if (bad(text, ev)) continue;
+    const br = ships.deliberateBreach(O(ev));
+    if (br && ships.doctrineBreaches([text]).some((b) => b.rule === br.rule)) {
+      // an infamous, deliberate breach: a major event that all of Mars hears about
+      world.events.push({ t: date(ev.day), where: S(ev.where, 80), text, public: true, major: true, breach: { rule: br.rule, cause: br.cause } });
+      res.leaks.push({ date: date(ev.day), about: br.rule === "torch" ? "A torch lit near the ground" : "Scar doctrine broken", text: `Word is all over Mars: ${text}`.slice(0, 400), kind: "incident", channel: "public", where: S(ev.where, 80), reliability: 0.85, power: "", origin: "mars" });
+      res.breaches++; res.events++;
+      continue;
+    }
     world.events.push({ t: date(ev.day), where: S(ev.where, 80), text, public: !!ev.public });
     res.events++;
   }
@@ -231,14 +307,25 @@ export function applyWorldTurn(world, o, { month, key, geo, rand, source = "mode
   if (world.incoming.length > 8) world.incoming.splice(0, world.incoming.length - 8);
   // leaks: normalised; routing happens in index.js with the player's source profile
   for (const l of A(o.leaks).slice(0, LIMITS.leaks)) {
-    const ll = O(l); const text = S(ll.text, 400); if (!text || !CHANNELS.includes(ll.channel)) continue;
+    const ll = O(l); let text = S(ll.text, 400); if (!text || !CHANNELS.includes(ll.channel)) continue;
     if (AIR_RE.test(text) && !/\b(refus|kept|never|nobody|no one|rumou?r)\w*/i.test(text)) continue;
+    if (bad(text, l, true)) continue;
     const ent = world.entities[S(ll.entity, 60)];
     const r = Number(ll.reliability);
+    let kind = INTEL_KINDS.includes(ll.kind) ? ll.kind : ll.channel === "gossip" || ll.channel === "undercurrent" ? "rumour" : "news";
+    // a leak about a ship names it and its class (the public face: a Q-ship passes as a hauler)
+    const ps = ent && ent.ship ? ships.publicShip(ent.ship) : null;
+    if (ps) {
+      if (!text.toLowerCase().includes(ps.name.toLowerCase())) text = `${text} (${ps.name}, ${ps.owner} ${ps.class.toLowerCase()})`.slice(0, 400);
+      else if (!text.toLowerCase().includes(ps.class.toLowerCase())) text = `${text} (${ps.owner} ${ps.class.toLowerCase()})`.slice(0, 400);
+      if (["news", "rumour"].includes(kind) || !INTEL_KINDS.includes(ll.kind)) kind = ships.kindForClass(ps.class);
+    }
+    const routed = ent && ent.route && BODIES.includes(ent.route.from) && BODIES.includes(ent.route.to) && (ent.kind === "convoy" || ent.ship);
     res.leaks.push({
-      date: date(ll.day), about: S(ll.about, 80) || S(ll.where, 80), text, kind: INTEL_KINDS.includes(ll.kind) ? ll.kind : ll.channel === "gossip" || ll.channel === "undercurrent" ? "rumour" : "news",
+      date: date(ll.day), about: S(ll.about, 80) || S(ll.where, 80), text, kind,
       channel: ll.channel, where: S(ll.where, 80) || ent?.at || "", reliability: Number.isFinite(r) ? clamp(r, 0, 1) : 0.5, power: S(ll.power, 40), origin: ll.origin === "earth" || ll.channel === "earth" ? "earth" : "mars",
-      ...(ent && ent.pos ? { pos: { ...ent.pos } } : {}), ...(ent && ent.kind === "convoy" && ent.route ? { route: { ...ent.route } } : {}),
+      ...(ent && ent.pos ? { pos: { ...ent.pos } } : {}), ...(routed ? { route: { ...ent.route } } : {}),
+      ...(ent && ent.body && !ent.pos ? { body: ent.body } : {}), ...(ps ? { ship: ps } : {}),
     });
   }
   world.history.push({ month, key, source, summary: S(o.summary, 600) });
@@ -260,7 +347,7 @@ export function scheduledLeaks(world, month) {
   for (const [id, e] of Object.entries(world.entities)) {
     if (e.kind !== "convoy" || !e.route) continue;
     if (e.route.depart >= a && e.route.depart <= b)
-      out.push({ date: e.route.depart, about: "Frontier Lines convoy", text: `A Frontier Lines convoy left lunar orbit for Mars; Frontier day is set for about ${e.route.arrive}.`, kind: "convoy", channel: "earth", where: "Luna", reliability: 0.85, power: "frontier", origin: "earth", route: { ...e.route } });
+      out.push({ date: e.route.depart, about: "Frontier Lines convoy", text: `A Frontier Lines convoy left lunar orbit for Mars${e.escorts?.length ? `, escorted by ${e.escorts.join(", ")}` : ""}; Frontier day is set for about ${e.route.arrive}.`, kind: "convoy", channel: "earth", where: "Luna", reliability: 0.85, power: "frontier", origin: "earth", route: { ...e.route } });
     if (e.route.arrive >= a && e.route.arrive <= b)
       out.push({ date: e.route.arrive, about: "Frontier Lines convoy", text: "Frontier day: the convoy reached Phobos; landers are bringing new workers and cargo down to the launch fields.", kind: "convoy", channel: "public", where: "Phobos", reliability: 0.9, power: "frontier", origin: "mars", route: { ...e.route } });
   }

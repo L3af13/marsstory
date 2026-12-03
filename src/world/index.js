@@ -9,6 +9,7 @@ import { worldTurnPrompt, worldTurnProblems, applyWorldTurn, driftTurn, calendar
 import { sourceProfile, routeLeak, duePending } from "./leaks.js";
 import { playerSummary, notePlayerEffects, storytellerSection } from "./story.js";
 import { registerDebugTab } from "./debug.js";
+import { publicShipIntel } from "./fleet.js";
 
 export function install(ctx) {
   const geo = createGeo(ctx.canon.places);
@@ -27,7 +28,7 @@ export function install(ctx) {
     if (useModel && !blocked && ctx.sample.available) {
       try {
         const prompt = worldTurnPrompt({ world: w, canonDigest: ctx.canon.digest, month, player: playerSummary(s, w), calendarNote: calendarNote(month, w) });
-        const { out } = await ctx.sample.jsonChecked(prompt, { modelTier: "default", label: "The world turns" }, (o) => worldTurnProblems(o, ctx.state.world));
+        const { out } = await ctx.sample.jsonChecked(prompt, { modelTier: "default", label: "The world turns" }, (o) => worldTurnProblems(o, ctx.state.world, { geo }));
         if (out && typeof out === "object" && !Array.isArray(out)) { reply = out; source = "model"; }
       } catch (e) {
         if (e && (e.code === "rate_limited" || e.code === "not_granted" || e.code === "unavailable")) blocked = true;
@@ -67,10 +68,12 @@ export function install(ctx) {
   }
 
   ctx.hooks.on("game:started", () => { seedNow(ctx.rng.int(1, 2147483646)); knownAtStart(); });
-  // Common knowledge on day one: everyone on Mars knows when the next convoy is due.
+  // Common knowledge on day one: everyone on Mars knows when the next convoy is due, and which famous
+  // warships sit at Phobos or ride with the convoy (public facts only; world/fleet.js publicShipIntel).
   function knownAtStart() {
     const s = ctx.state; if (!s || !s.world) return;
     const t = String(s.time).slice(0, 10);
+    for (const item of publicShipIntel(s.world, t)) ctx.intel.add(item);
     for (const e of Object.values(s.world.entities || {})) {
       if (e.kind !== "convoy" || !e.route || e.route.arrive < t) continue;
       const moving = e.route.depart <= t;

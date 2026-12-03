@@ -4,6 +4,7 @@ import { mulberry32 } from "../core/rng.js";
 import { POWERS, CLOCKS, groupsFor, EARTH_GRIP, baseRelation, relKey } from "./data.js";
 import { createGeo, jitter } from "./geo.js";
 import { convoyAt, dustSeasonTicks } from "./schedule.js";
+import { seedFleet, syncEscorts } from "./fleet.js";
 
 export const WORLD_VERSION = 1;
 export function hashStr(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -77,9 +78,8 @@ export function seedWorld({ canon, time, seed }) {
   add("band-vargas", "band", "vargas", "The Varga brothers (stolen thrummers)", "Amazonis");
   add("band-okoro", "band", "okoro", "The Okoro family", "Margaritifer");
   add("band-capwolves", "band", "cap-wolves", "The Cap Wolves (if they exist)", "Planum Australe");
-  // fleets in orbit ("Merchant defense fleets", "Phobos")
-  add("fleet-corvane", "fleet", "corvane-fleet", "Corvane tanker escort fleet (Cassia Corvane)", "Phobos", { status: "guarding tanker transfers" });
-  add("fleet-yutu", "fleet", "compact", "Yutu escort ships, Compact quarter", "Phobos", { status: "on station" });
+  // ships in orbit, at Phobos and on the convoy route: one entity per named ship (world/fleet.js, canon/ships.json)
+  seedFleet(entities, { geo, rand });
   const world = {
     v: WORLD_VERSION, seed, seededAt: time, lastTurn: String(time).slice(0, 7), turns: 0,
     pressures: { earthGrip, marsSentiment: clamp(wob(18, 3)), colonyRelations },
@@ -98,6 +98,7 @@ export function syncScheduled(world, date, geo) {
     e.status = c.status; e.eta = c.arrive; e.route = { from: "Luna", to: "Mars", depart: c.depart, arrive: c.arrive };
     e.body = c.status === "arrived" ? "Phobos" : c.status === "loading at Luna" ? "Luna" : null;
   }
+  syncEscorts(world, c);
   const clk = (id) => world.clocks.find((x) => x.id === id);
   const conv = clk("convoy"); if (conv) conv.ticks = c && c.status === "in transit" ? Math.round(c.progress * conv.max) : c && c.status === "arrived" ? conv.max : 0;
   const dust = clk("dust-season"); if (dust) dust.ticks = dustSeasonTicks(date);

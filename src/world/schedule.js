@@ -21,10 +21,13 @@ export const stormSeason = (date) => { const ls = solarLongitude(date); return l
 export const dustSeasonTicks = (date) => { const ls = solarLongitude(date); return ls >= 180 && ls <= 330 ? Math.min(6, 1 + Math.floor((ls - 180) / 30)) : 0; };
 
 // Frontier Lines convoys: one per transfer window, leaving Luna three weeks after the window opens
-// and arriving at Phobos about 160 days later ("Earth to Mars takes months").
-export const CONVOY_TRANSIT_DAYS = 160;
+// and flying the cheap, slow transfer (bible "Spacecraft": convoys take 7 to 9 months). The transit is
+// the window's Hohmann time from rules/calendar.js (about 259 days, 8.5 months).
+// Couriers and warships burn hard: 3 to 4 months (WARSHIP_TRANSIT_DAYS), at great cost.
+export const CONVOY_TRANSIT_DAYS = (CALENDAR[0] && CALENDAR[0].window.transitDays) || 259;
+export const WARSHIP_TRANSIT_DAYS = 105;
 export function convoys() {
-  return CALENDAR.map((r) => { const depart = addDays(r.window.opens, 21); return { id: "convoy-" + depart.slice(0, 7), depart, arrive: addDays(depart, CONVOY_TRANSIT_DAYS) }; });
+  return CALENDAR.map((r) => { const depart = addDays(r.window.opens, 21); return { id: "convoy-" + depart.slice(0, 7), depart, arrive: addDays(depart, r.window.transitDays || CONVOY_TRANSIT_DAYS) }; });
 }
 // The convoy relevant at a date: in transit, loading (departs within 90 days), or just arrived (30 days).
 export function convoyAt(date) {

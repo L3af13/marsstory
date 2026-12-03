@@ -154,10 +154,10 @@ export const REGIONS = {
   "Phlegra Montes": [163.16, 38.9], "Deuteronilus Mensae": [20.86, 41.77], "Hebes Chasma": [283.9, -1.1], "Arsia Mons": [239.9, -8.3], "Acidalia Planitia": [328.8, 45.4], "Hellas": [71.68, -40.13], "Elysium": [146.74, 0.21],
 };
 export const BODIES = ["Earth", "Luna", "Mars", "Phobos", "Deimos", "Ceres", "Vesta", "Scar"];
-export const INTEL_KINDS = ["fleet", "convoy", "garrison", "band", "crawlerFleet", "roadTrain", "storm", "incident", "station", "tanker", "news", "rumour", "person", "colony"];
-export const ENTITY_KINDS = ["fleet", "convoy", "garrison", "band", "crawlerFleet", "roadTrain", "storm", "tanker", "station"];
+export const INTEL_KINDS = ["fleet", "convoy", "garrison", "band", "crawlerFleet", "roadTrain", "storm", "incident", "station", "tanker", "ship", "news", "rumour", "person", "colony"];
+export const ENTITY_KINDS = ["fleet", "convoy", "garrison", "band", "crawlerFleet", "roadTrain", "storm", "tanker", "station", "ship"];
 // Ground speeds in km per day, from the vehicles table ("Industry and vehicles"): crawlers crawl,
 // road trains run graded routes, bands use rovers and stolen thrummers, storms spread fast.
-export const SPEED_KM_DAY = { crawlerFleet: 60, roadTrain: 450, band: 350, garrison: 350, storm: 1500, fleet: Infinity, convoy: Infinity, tanker: Infinity, station: 0 };
+export const SPEED_KM_DAY = { crawlerFleet: 60, roadTrain: 450, band: 350, garrison: 350, storm: 1500, fleet: Infinity, convoy: Infinity, tanker: Infinity, ship: Infinity, station: 0 };
 // Leak channels: who could hear it.
 export const CHANNELS = ["public", "gossip", "company", "official", "undercurrent", "earth"];

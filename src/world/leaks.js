@@ -14,8 +14,10 @@ const FACTION_POWERS = [
 const INSIDER = /officer|manager|director|official|clerk|aide|boss|foreman|registrar|supervisor|crew chief|shift lead|governor|steward|bishop|captain|councillor|council/i;
 const OFFICIAL = /official|aide|governor|registrar|clerk|council|bishop|steward|director/i;
 const UNDER = /undercurrent|smuggl|fence|courier|relay tech/i;
-const VISIBLE = ["storm", "convoy", "roadTrain", "crawlerFleet", "garrison", "incident", "band", "fleet", "tanker"];
+const VISIBLE = ["storm", "convoy", "roadTrain", "crawlerFleet", "garrison", "incident", "band", "fleet", "tanker", "ship"];
 const r2 = (x) => Math.round(x * 100) / 100;
+// The public face of a ship a leak is about ({name, class, owner}); built by turn.js from publicShip().
+const shipOf = (sh) => (sh && typeof sh === "object" && sh.name ? { name: String(sh.name).slice(0, 60), class: String(sh.class || "").slice(0, 40), owner: String(sh.owner || "").slice(0, 60) } : null);
 
 // What the character can hear, derived from the save (never shown in the UI).
 export function sourceProfile(state, geo) {
@@ -50,6 +52,7 @@ export function makeMarker(leak, source, reliability, place, rand) {
   if (leak.route && BODIES.includes(leak.route.from) && BODIES.includes(leak.route.to))
     return { view: "system", ...(place?.body ? { body: place.body } : {}), route: { from: leak.route.from, to: leak.route.to, depart: leak.route.depart, arrive: leak.route.arrive } };
   if (place?.body) return { view: "system", body: place.body };
+  if (leak.body && BODIES.includes(leak.body)) return { view: "system", body: leak.body };
   if (leak.origin === "earth" && !place) return { view: "system", body: "Earth" };
   if (place && Number.isFinite(place.lon)) {
     const radiusKm = Math.round((RADIUS[source] || 100) * (1.5 - Math.min(1, reliability)));
@@ -63,7 +66,8 @@ export function makeMarker(leak, source, reliability, place, rand) {
 // leak: {date:"YYYY-MM-DD", about, text, kind, channel, where, reliability, power?, origin?, pos?, route?}
 export function routeLeak(leak, prof, { geo, rand = Math.random } = {}) {
   if (!leak || !leak.text || !CHANNELS.includes(leak.channel)) return null;
-  const place = leak.pos && Number.isFinite(leak.pos.lon) ? { lon: leak.pos.lon, lat: leak.pos.lat, name: leak.where || "" } : geo.resolve(leak.where);
+  const place = leak.pos && Number.isFinite(leak.pos.lon) ? { lon: leak.pos.lon, lat: leak.pos.lat, name: leak.where || "" }
+    : leak.body && BODIES.includes(leak.body) && !geo.resolve(leak.where)?.body ? { body: leak.body, name: leak.body === "Mars" ? "Mars orbit" : leak.body } : geo.resolve(leak.where);
   const ground = place && Number.isFinite(place.lon);
   const dHome = ground && prof.homePos ? distanceKm(prof.homePos, place) : Infinity;
   const dHere = ground && prof.herePos ? distanceKm(prof.herePos, place) : (place?.body && place.body === prof.hereBody ? 0 : Infinity);
@@ -101,7 +105,7 @@ export function routeLeak(leak, prof, { geo, rand = Math.random } = {}) {
   const deliverAt = isEarth ? earthArrival(leak.date, 5) : addDays(leak.date, delay);
   const kind = INTEL_KINDS.includes(leak.kind) ? leak.kind : source === "rumour" || source === "undercurrent" ? "rumour" : "news";
   const marker = makeMarker(leak, source, rel, place, rand);
-  const item = { about: String(leak.about || place?.name || "Mars").slice(0, 80), kind, text: String(leak.text).slice(0, 400), source, reliability: r2(rel), asOf: leak.date, where: String(place?.name || leak.where || "").slice(0, 80), ...(marker ? { marker } : {}) };
+  const item = { about: String(leak.about || place?.name || "Mars").slice(0, 80), kind, text: String(leak.text).slice(0, 400), source, reliability: r2(rel), asOf: leak.date, where: String(place?.name || leak.where || "").slice(0, 80), ...(marker ? { marker } : {}), ...(shipOf(leak.ship) ? { ship: shipOf(leak.ship) } : {}) };
   return { item, deliverAt, earth: isEarth };
 }
 
