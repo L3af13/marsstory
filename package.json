@@ -1,0 +1,15 @@
+{
+  "name": "marsstory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Red Dust (working title): a Claude-narrated story game on Mars, 2110s.",
+  "scripts": {
+    "gen": "node tools/gen-data.js",
+    "build": "node tools/build.js",
+    "test": "node tools/build.js && node tools/test/test_rules.mjs && python3 tools/test/test_phase1.py"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}
