@@ -172,7 +172,7 @@ export function forgeTab() {
       list.length ? h("div.kept-grid", null, list.map((p) => {
         const f = p.forge || {};
         return h("article.fcard.kept", null,
-          h("div.fcard-top", null, h("h3.fname", null, p.name), h("span.ftag" + (p.introduced ? ".in" : ""), null, p.status !== "alive" ? p.status : p.introduced ? "In the story" : "Not yet met")),
+          h("div.fcard-top", null, h("h3.fname", null, p.name), h("span.ftag" + (p.introduced ? ".in" : ""), null, p.status !== "alive" ? p.status : p.introduced ? "In the story" : p.met ? "Known · not yet in the story" : "Not yet met")),
           h("div.person-meta", null, [RINGS.find((r) => r[0] === p.ring)?.[1], p.relation, `${p.age}`, p.role, p.faction, p.location].filter(Boolean).join(" · ")),
           h("details.dossier-more", null, h("summary", null, "Dossier"),
             [["Personality", p.personality], ["Appearance", p.appearance], ["Backstory", f.backstory], ["Reputation", f.reputation], ["Goal", f.goal], ["Secret", f.secret]].filter(([, v]) => v).map(([k, v]) => h("div.ff", null, h("b", null, k), h("div", null, v)))),

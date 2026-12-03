@@ -66,6 +66,7 @@ export const FUNERAL_COST = 20;     // marks: rites, the body, the wake
 export const SEIZE_SHARE = 0.5;     // creditors take up to half the purse against the debt
 export const OWN_MARKS = 10;        // the heir's own savings
 
+const num = (n) => Number(n || 0).toLocaleString("en-US");
 const pct = (x) => (x === 1 ? "all" : x === 0.5 ? "half" : x === 0.25 ? "a quarter" : x === 0.75 ? "three quarters" : Math.round(x * 100) + "%");
 
 // dead: the dead player's stats; heir: {age}. Returns {stats, lines} where lines explain the math.
@@ -85,10 +86,10 @@ export function inherit(deadStats, klass, heir = {}) {
   const renown = clampStat("renown", Math.max(3, Math.round(s.renown * sh.renown)));
   const health = (heir.age ?? 30) >= 50 ? 70 : (heir.age ?? 30) >= 35 ? 78 : 85;
   const wellbeing = clampStat("wellbeing", Math.max(15, Math.round((50 + s.wellbeing) / 2) - 12));
-  if (rites) lines.push(`Funeral costs: ${rites} marks.`);
-  if (seized) lines.push(`Creditors take ${seized} marks from the purse against the debt.`);
-  lines.push(estate ? `The estate passes ${estate} of ${purse} marks to the heir (${pct(sh.estate)}).` : "Nothing is left in the purse.");
-  if (debtLeft) lines.push(`Debt: the heir carries ${debt} of the ${debtLeft} marks still owed (${pct(sh.debt)}).`);
+  if (rites) lines.push(`Funeral costs: ${num(rites)} marks.`);
+  if (seized) lines.push(`Creditors take ${num(seized)} marks from the purse against the debt.`);
+  lines.push(estate ? `The estate passes ${num(estate)} of ${num(purse)} marks to the heir (${pct(sh.estate)}).` : "Nothing is left in the purse.");
+  if (debtLeft) lines.push(`Debt: the heir carries ${num(debt)} of the ${num(debtLeft)} marks still owed (${pct(sh.debt)}).`);
   else lines.push("No debt is left owing.");
   lines.push(`Renown: the heir starts at ${renown}/100, carried from the name (${s.renown}).`);
   lines.push(`Standing in the colony starts at ${standing}/100: partly inherited, partly earned anew.`);
@@ -210,4 +211,4 @@ export function lifeInBrief(state, cause) {
   return { start, name: p.name, born: y - (p.age || 0), died: y, age: p.age, origin: p.born, home: p.homeColony, faction: p.faction, job: p.job?.label || "", cause: cause || "unknown",
     days, deeds: deeds.slice(-8), left, generation: p.lineage?.generation || 1, stats: { ...p.stats } };
 }
-export const describeSpan = (days) => (days < 14 ? `${days} day${days === 1 ? "" : "s"}` : days < 70 ? `${Math.round(days / 7)} weeks` : days < 730 ? `${Math.round(days / 30.4)} months` : `${(days / 365.25).toFixed(1)} years`);
+export const describeSpan = (days) => (days < 1 ? "under a day" : days < 14 ? `${days} day${days === 1 ? "" : "s"}` : days < 70 ? `${Math.round(days / 7)} weeks` : days < 730 ? `${Math.round(days / 30.4)} months` : `${(days / 365.25).toFixed(1)} years`);

@@ -48,7 +48,7 @@ body.life-open { overflow: hidden; }
 /* ---------- forge ---------- */
 .forge-intro { margin-bottom: 18px; max-width: 760px; }
 .forge-wrap { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 24px; align-items: start; }
-.forge-form { position: sticky; top: 108px; max-height: calc(100vh - 124px); overflow: auto; display: grid; gap: 0; }
+.forge-form { display: grid; gap: 0; }
 .forge-form .seg { margin-bottom: 16px; width: 100%; }
 .forge-form .field { margin-bottom: 12px; }
 .forge-form select, .ring-pick select { width: 100%; min-height: 44px; }
@@ -82,7 +82,6 @@ body.life-open { overflow: hidden; }
 .tag.forged { margin-left: 6px; color: var(--mid); border-color: var(--mid); }
 @media (max-width: 900px) {
   .forge-wrap { grid-template-columns: minmax(0, 1fr); }
-  .forge-form { position: static; max-height: none; }
 }
 @media (max-width: 640px) {
   .fcols { grid-template-columns: minmax(0, 1fr); }

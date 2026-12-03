@@ -10,10 +10,11 @@ import { prepare, succeed, proposeHeirs } from "./succession.js";
 
 export function createDeathScreen(ctx) {
   let root = null, step = "death", chosen = null, busy = false, busyLabel = "", err = "", retry = null, stream = "", proposed = false;
-  const close = () => { if (root) root.remove(); root = null; document.body.classList.remove("life-open"); };
+  const setInert = (on) => { const app = document.getElementById("app"); if (app) app.inert = on; };
+  const close = () => { if (root) root.remove(); root = null; document.body.classList.remove("life-open"); setInert(false); };
   const open = () => {
     if (!ctx.state || ctx.state.player.alive) return;
-    if (!root) { root = h("div.life-screen", { role: "dialog", "aria-modal": "true", "aria-label": "Notice of death" }); document.body.appendChild(root); document.body.classList.add("life-open"); }
+    if (!root) { root = h("div.life-screen", { role: "dialog", "aria-modal": "true", "aria-label": "Notice of death" }); document.body.appendChild(root); document.body.classList.add("life-open"); setInert(true); }
     step = "death"; chosen = null; err = ""; busy = false; proposed = false;
     draw(); root.scrollTop = 0; root.querySelector(".btn.go")?.focus({ preventScroll: true });
   };
