@@ -19,6 +19,7 @@ import { savesTab } from "./ui/saves.js";
 import { install as installWorld } from "./world/index.js"; // Phase 2
 import { install as installMaps } from "./maps/index.js"; // Phase 3
 import { installLife } from "./life/index.js"; // Phase 4
+import { installAuthor } from "./author/index.js"; // the author's tools: Nudges and Ask
 
 export const VERSION = "0.4.0";
 
@@ -86,6 +87,7 @@ const PHASES = [
   installWorld, // Phase 2: a living world
   installMaps, // Phase 3: the maps
   installLife, // Phase 4: life, succession and the Forge
+  installAuthor, // Nudges and Ask (SPEC §15)
 ];
 
 boot().catch((e) => { console.error(e); const r = document.getElementById("app"); if (r) r.textContent = "Something went wrong while starting the game. Reload the page."; });

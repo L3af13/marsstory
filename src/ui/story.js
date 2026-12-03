@@ -11,7 +11,7 @@ export function storyTab(app) {
   return {
     id: "story", label: "Story", order: 10,
     render(el, ctx) {
-      const s = ctx.state; const busy = app.busy;
+      const s = ctx.state; const busy = app.busy; const author = ctx.author || null;
       const feed = h("div.feed", { "aria-live": "polite" });
       const entries = s.log.slice(-7);
       // show recent turns; the latest story entry is the current scene
@@ -31,6 +31,7 @@ export function storyTab(app) {
         h("button.choice-go", { type: "button", disabled: busy || !ctx.sample.available || !s.player.alive, on: { click: () => app.act(c.action) } }, h("span.choice-n", null, String(i + 1)), h("span.choice-t", null, c.label)),
         h("button.choice-edit", { type: "button", title: "Edit this action", "aria-label": `Edit: ${c.label}`, disabled: busy || !s.player.alive, on: { click: () => { app.draftAction = c.action; input.value = c.action; input.focus(); input.setSelectionRange(c.action.length, c.action.length); } } }, "✎")));
 
+      const nudgesBtn = () => h("button.btn.nudges-btn", { type: "button", "aria-haspopup": "dialog", on: { click: () => author.openNudges() } }, "Nudges", author.activeCount() ? h("span.nd-badge", { "aria-label": `${author.activeCount()} active` }, String(author.activeCount())) : null);
       const notice = !ctx.sample.available
         ? h("div.notice", null, h("strong", null, "The storyteller is offline in this view."), " You can look through your character, people and saves, and export your game. Open the page where Claude can write to keep playing.")
         : null;
@@ -45,8 +46,11 @@ export function storyTab(app) {
         ended && ctx.life ? ctx.life.endedNotice() : ended ? h("div.notice.dead", null, h("strong", null, "Your story ends here."), ` ${s.meta.deathCause ? "Cause: " + s.meta.deathCause + ". " : ""}Succession to an heir arrives in a later version. You can start a new life or load a save.`, h("div.row", null, h("button.btn.go", { type: "button", on: { click: () => app.newLife() } }, "New life"))) : null,
         app.lastError ? h("div.notice.err", { role: "alert" }, app.lastError, " ", app.retry ? h("button.linkish", { type: "button", on: { click: () => app.retry() } }, "Try again") : null) : null,
         s.log.length && s.player.alive ? h("div.choices", { role: "group", "aria-label": "Suggested actions" }, choices) : null,
-        s.log.length && s.player.alive ? h("div.composer", null, input, h("button.btn.go.send", { type: "button", disabled: busy || !ctx.sample.available, on: { click: send } }, "Send")) : null,
-        s.log.length && s.player.alive ? h("p.hint", null, "Click a suggestion to act, ✎ to edit it first, or write your own. Ctrl+Enter sends.") : null);
+        s.log.length && s.player.alive ? h("div.composer", null, input, h("div.composer-acts", null,
+          h("button.btn.go.send", { type: "button", disabled: busy || !ctx.sample.available, on: { click: send } }, "Send"),
+          author ? h("button.btn.ask", { type: "button", title: "Ask what your character knows (out of character, no time passes). Ctrl+/", "aria-keyshortcuts": "Control+/", on: { click: () => author.openAsk() } }, "Ask") : null)) : null,
+        author && s.log.length ? h("div.story-tools", null, nudgesBtn()) : null,
+        s.log.length && s.player.alive ? h("p.hint", null, "Click a suggestion to act, ✎ to edit it first, or write your own. Ctrl+Enter sends.", author ? " Ask (Ctrl+/) checks what you know without spending time." : "") : null);
 
       const present = (s.scene.present || []).map((id) => s.people[id]).filter(Boolean);
       const st = s.player.stats;
@@ -66,7 +70,11 @@ export function storyTab(app) {
         h("section.card.skip", null,
           h("div.kicker", null, "Skip ahead"),
           h("p.muted.small", null, "Let time pass in one summary."),
-          h("div.seg.three", null, [["week", "Week"], ["month", "Month"], ["season", "Season"]].map(([k, l]) => h("button", { type: "button", disabled: busy || !ctx.sample.available || !s.log.length || !s.player.alive, on: { click: () => app.skip(k) } }, l)))));
+          h("div.seg.three", null, [["week", "Week"], ["month", "Month"], ["season", "Season"]].map(([k, l]) => h("button", { type: "button", disabled: busy || !ctx.sample.available || !s.log.length || !s.player.alive, on: { click: () => app.skip(k) } }, l)))),
+        author ? h("section.card.author-card", null,
+          h("div.kicker", null, "The author's hand"),
+          h("p.muted.small", null, "Out of character: ask for things to happen. Private to you; your character never knows."),
+          nudgesBtn()) : null);
       mount(el, h("div.story", null, main, side));
       const fe = el.querySelector(".turn.writing, .act.pending");
       if (fe) fe.scrollIntoView({ block: "nearest" });
