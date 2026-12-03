@@ -1,0 +1,79 @@
+// Mock window.claude.use for Playwright tests: fake sample, persistent in-memory db, user, downloads.
+(() => {
+  window.__RED_DUST_TEST__ = true;
+  window.__prompts = [];
+  window.__downloads = [];
+  const words = (n, seed) => Array.from({ length: n }, (_, i) => ["dust", "the", "scrubbers", "hum", "cold", "light", "through", "frost", "on", "the", "glass", "and", "your", "breath", "fogs", "while", "the", "crawler", "groans"][(i + seed) % 19]).join(" ");
+  const para = (seed) => words(45, seed).replace(/^./, (c) => c.toUpperCase()) + ".";
+  const text = (o) => (typeof o === "string" ? o : o.map((t) => t.content).join("\n\n"));
+  let turnNo = 0;
+  function reply(input) {
+    const p = text(input);
+    window.__prompts.push(p);
+    if (p.includes("You keep the memory")) return { summary: "Earlier, the colonist worked shifts, argued with the boss and kept a secret.", mergedFacts: [] };
+    if (p.includes("This is the opening of the story")) {
+      const m = /THE PLAYER'S CIRCLE[^\n]*\n(\[[\s\S]*?\n\])/.exec(p);
+      const sk = m ? JSON.parse(m[1]) : [];
+      return {
+        player: { appearance: "Lean, wind-burned, a scar on the chin.", personality: "Quiet, watchful.", history: "Came over on a Frontier Lines convoy and has been paying it off since." },
+        people: sk.map((s, i) => ({ key: s.key, name: s.name, personality: "Steady.", appearance: "Patched coveralls.", note: `${s.name} works the same shift as you.`, apparentAttitude: ["warm", "wary", "neutral", "hostile"][i % 4], trueAttitude: "HIDDEN-TRUE-" + i, agenda: "HIDDEN-AGENDA-" + i, secret: "HIDDEN-SECRET-" + i })),
+        opening: { narration: para(1) + "\n\n" + para(5) + "\n\n" + para(9), time: "06:40", location: "Corvane Arcadia, crawler yard", present: sk.slice(0, 3).map((s) => s.name), choices: ["Report to the boss", "Check the seals on the hauler", "Ask around about last night", "Keep your head down"], facts: ["The shift starts at 07:00."], intel: [{ about: "Corvane Arcadia", text: "Rumour says the refinery quotas are going up.", source: "rumour", reliability: 0.4, where: "Corvane Arcadia" }], journal: "First day of the new contract." },
+      };
+    }
+    turnNo++;
+    const skip = p.includes("TIME SKIP");
+    const act = (/THE PLAYER'S ACTION\n([^\n]*)/.exec(p) || [])[1] || "";
+    const present = [...p.matchAll(/^- \[present\] ([^;]+);/gm)].map((m) => m[1]).slice(0, 2);
+    const inject = act.includes("INJECT");
+    const nar = (inject ? "You say it plainly: <img src=x onerror=window.__x=1> and <script>window.__y=1<\/script>. " : "") + para(turnNo) + "\n\n" + para(turnNo + 3) + (skip ? "\n\n" + para(turnNo + 7) : "");
+    return {
+      narration: nar, elapsed: skip ? { days: 30 } : { hours: 2 }, location: "Corvane Arcadia, crawler yard", present,
+      choices: inject ? ["<b>Bold</b> move", "Run", "Wait"] : [`Follow up on turn ${turnNo}`, "Head to the mess", "Talk to the crew", "Rest"],
+      statChanges: { marks: 12, wellbeing: -3, standing: 99 }, skillChanges: turnNo === 2 ? { Martial: 3 } : {},
+      people: [{ name: "Rosa Quintero " + turnNo, new: true, role: "Refinery clerk", faction: "House Corvane", relation: "acquaintance", apparentAttitude: "curious", trueAttitude: "HIDDEN-TRUE-NEW", agenda: "HIDDEN-AGENDA-NEW", secret: "HIDDEN-SECRET-NEW", note: "Keeps the ration ledgers." + (inject ? " <img src=x onerror=window.__z=1>" : "") }],
+      facts: [`Fact from turn ${turnNo}.`],
+      intel: [{ about: "Bastion station", text: `Convoy escorts doubled (turn ${turnNo}).`, source: "told", reliability: 0.7, where: "Bastion station" }],
+      journal: `Turn ${turnNo}: ${act.slice(0, 40)}`, death: null,
+    };
+  }
+  const sample = async (input, opts = {}) => ({ text: JSON.stringify(reply(input)) });
+  sample.json = async (input, opts = {}) => {
+    const out = reply(input);
+    const s = JSON.stringify(out);
+    if (opts.onText) for (let i = 1; i <= 4; i++) { await new Promise((r) => setTimeout(r, 60)); opts.onText({ text: s.slice(0, Math.floor((s.length * i) / 4)), delta: "" }); }
+    await new Promise((r) => setTimeout(r, 120));
+    return JSON.parse(s);
+  };
+  // ---- db (persists across reloads in localStorage) ----
+  const KEY = "__mockdb";
+  const load = () => JSON.parse(localStorage.getItem(KEY) || "{}");
+  const save = (d) => localStorage.setItem(KEY, JSON.stringify(d));
+  const segs = (p) => p.split("/").filter(Boolean);
+  const docRef = (path) => {
+    if (segs(path).length % 2) throw new TypeError("doc path must have an even number of segments: " + path);
+    return {
+      id: segs(path).at(-1), path,
+      async get() { const d = load(); const v = d[path]; return { id: segs(path).at(-1), exists: v !== undefined, data: () => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))), metadata: { fromCache: false, hasPendingWrites: false } }; },
+      async set(v) { if (!v || typeof v !== "object" || Array.isArray(v)) throw { code: "invalid_argument", message: "body" }; if (JSON.stringify(v).length > 262144) throw { code: "invalid_argument", message: "too big" }; const d = load(); d[path] = v; save(d); },
+      async update(v) { const d = load(); if (d[path] === undefined) throw { code: "invalid_argument", message: "missing" }; d[path] = { ...d[path], ...v }; save(d); },
+      async delete() { const d = load(); delete d[path]; save(d); },
+      onSnapshot(next) { this.get().then(next); return () => {}; },
+      collection: (c) => colRef(path + "/" + c),
+    };
+  };
+  const colRef = (path) => {
+    if (segs(path).length % 2 === 0) throw new TypeError("collection path must have an odd number of segments: " + path);
+    const q = {
+      path, doc: (id) => docRef(path + "/" + (id || Math.random().toString(36).slice(2))),
+      async get() { const d = load(); const docs = Object.keys(d).filter((k) => k.startsWith(path + "/") && segs(k).length === segs(path).length + 1).map((k) => ({ id: segs(k).at(-1), exists: true, data: () => d[k] })); return { docs, size: docs.length, empty: !docs.length }; },
+      onSnapshot(next) { q.get().then(next); return () => {}; },
+      where() { return q; }, orderBy() { return q; }, limit() { return q; },
+    };
+    return q;
+  };
+  const db = { doc: docRef, collection: colRef };
+  const user = { id: async () => "user_test1", isOwner: async () => true };
+  const downloads = { save: async ({ filename, data }) => { window.__downloads.push({ filename, size: data.length }); } };
+  const caps = { sample, db, user, downloads };
+  window.claude = { use: async (n) => { await new Promise((r) => setTimeout(r, 20)); return (window.__CAPS_OFF__ || []).includes(n) ? null : caps[n] || null; } };
+})();
