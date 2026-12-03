@@ -31,14 +31,28 @@ export function createIntel({ store, places = [] }) {
         (!since || i.asOf >= since)).slice(-limit);
     },
     // view: "ground" | "system". style: seen = solid marker, report/news = dated point, rumour/undercurrent/told = fuzzy area.
+    // Marker formats (shared with Phase 2): ground {view:"ground", lon, lat, radiusKm?} (or legacy {pos:{lon,lat}});
+    // system {view:"system", body?, route?:{from, to, depart, arrive}}. Extra fields are passed through:
+    // source, where, radiusKm, body, route.
     markers(view = "ground") {
       const now = store.get()?.time;
+      const num = (x) => typeof x === "number" && Number.isFinite(x);
       return items().map((i) => {
-        const pos = i.marker?.pos || (view === "ground" ? coordsFor(i.where) : null);
-        if (!pos || (i.marker?.view && i.marker.view !== view)) return null;
+        const m = i.marker && typeof i.marker === "object" ? i.marker : null;
+        if (m?.view && m.view !== view) return null;
+        let pos = m?.pos || (m && num(m.lon) && num(m.lat) ? { lon: m.lon, lat: m.lat } : null);
+        if (!pos && view === "ground" && !m?.body && !m?.route) pos = coordsFor(i.where);
+        const sys = view === "system" && m && (m.body || (m.route && m.route.from && m.route.to));
+        if (!pos && !sys) return null;
         const style = i.source === "seen" ? "solid" : i.source === "report" || i.source === "news" ? "point" : "fuzzy";
         const ageDays = now ? Math.max(0, Math.round((toDate(now) - toDate(i.asOf)) / 864e5)) : 0;
-        return { id: i.id, pos, style, ageDays, reliability: i.reliability, label: i.about, text: i.text, kind: i.marker?.kind || i.kind, asOf: i.asOf };
+        return {
+          id: i.id, pos, style, ageDays, reliability: i.reliability, label: i.about, text: i.text, kind: m?.kind || i.kind, asOf: i.asOf,
+          source: i.source, where: i.where,
+          ...(m && num(m.radiusKm) ? { radiusKm: m.radiusKm } : {}),
+          ...(m?.body ? { body: String(m.body) } : {}),
+          ...(m?.route ? { route: { from: String(m.route.from || ""), to: String(m.route.to || ""), depart: String(m.route.depart || ""), arrive: String(m.route.arrive || "") } } : {}),
+        };
       }).filter(Boolean);
     },
   };
