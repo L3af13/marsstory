@@ -228,6 +228,8 @@ It returns:
   - an Undercurrent contact: the network's chatter;
   - council or governor level: official dispatches.
 - News from Earth arrives late. During the Silence nothing comes through from Earth at all.
+- One item per subject: a new report about the same thing (same `about`, compatible kind) updates the item instead of adding another; the newer report wins and the item counts how often it was heard. Saves are collapsed the same way on load.
+- The storyteller adds intel rarely: only things beyond the current scene that are new or changed, at most two a turn. People met go in `people`, scene facts in `facts`.
 
 ## 9. Maps (Phase 3)
 
@@ -242,7 +244,9 @@ It returns:
   - storms;
   - incidents;
   - the player's own position.
-- Each marker shows how old the information is and how reliable it is.
+- People, colonies, news and rumours are not map markers; they are listed as talk & notes (an optional layer shows those with an explicit position).
+- Markers close together on screen collapse into a cluster with a count. Names appear only when zoomed in, selected or hovered.
+- Each marker shows how old the information is and how reliable it is (on its card and tooltip).
 
 ### The solar-system view
 

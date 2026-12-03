@@ -360,6 +360,12 @@ input::placeholder, textarea::placeholder { color: var(--mute); opacity: .8; }
 .gm-pulse { animation: gmpulse 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes gmpulse { 0% { opacity: 1; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.6); } }
 @media (prefers-reduced-motion: reduce) { .gm-pulse { animation: none; } }
+/* marker names: only the selected one, lone markers when zoomed in (.show), or on hover / keyboard focus */
+.gm-lab { display: none; }
+.gm-lab.show, .gm-mk:hover .gm-lab, .gm-mk:focus-visible .gm-lab { display: inline; }
+.gm-cluster:hover > circle:nth-child(2), .gm-cluster:hover > circle:nth-child(3) { stroke-width: 2.6; }
+.map-cluster-list { max-height: none; margin-top: 8px; }
+.map-notes summary { font: 600 14px var(--fb); }
 
 .map-card {
   position: absolute; z-index: 5; left: 12px; bottom: 12px; width: min(380px, calc(100% - 24px)); max-height: calc(100% - 90px); overflow: auto;

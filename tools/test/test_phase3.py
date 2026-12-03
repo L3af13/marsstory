@@ -138,7 +138,8 @@ def run(width, height, port, browser):
     check(page.locator(".gm-set g").count() >= 1, "settlements drawn")
     check(page.locator(".map-intel .map-item").count() == len(GROUND), f"intel list has {len(GROUND)} ground items")
     if width > 600:
-        check(page.locator("g.gm-mk").count() == len(GROUND), "all ground markers on the whole-planet view")
+        drawn = page.evaluate("() => document.querySelectorAll('g.gm-mk').length + [...document.querySelectorAll('g.gm-cluster')].reduce((n, g) => n + +g.dataset.count, 0)")
+        check(drawn == len(GROUND) - 1, f"all map-worthy ground markers on the whole-planet view, singly or in clusters ({drawn}); the person stays off the chart")
     check(page.locator("g.gm-mk.gm-solid").count() >= 1 and page.locator("g.gm-mk.gm-point").count() >= 1 and page.locator("g.gm-mk.gm-fuzzy").count() >= 1 or width < 600, "solid, point and fuzzy markers present")
     check(page.locator(".gm-rumour ellipse").count() >= 3 or width < 600, "rumour areas drawn")
     check(page.locator(".gm-you circle").count() >= 1, "player position marker drawn")
@@ -164,6 +165,7 @@ def run(width, height, port, browser):
     frame(page, ".gm-stage")
     page.screenshot(path=str(SHOTS / f"{tag}-03-rumour.png"))
     # escaping: markup in intel label stays text
+    page.locator(".map-notes summary").click()  # people are talk & notes: listed, not on the chart
     page.locator(".map-item", has_text="A stranger").click()
     page.wait_for_timeout(200)
     check(page.evaluate("typeof window.__mx === 'undefined' && typeof window.__my === 'undefined'"), "markup in intel did not run")
@@ -172,6 +174,8 @@ def run(width, height, port, browser):
 
     # settlement: public record only
     page.locator(".map-close").click()
+    page.get_by_role("button", name="Find me").click()  # notes have no place on the chart; go back to the player
+    page.wait_for_timeout(200)
     page.evaluate("() => { const g = [...document.querySelectorAll('.gm-set g[role=button]')].find(x => x.getAttribute('aria-label').startsWith('Corvane Arcadia')); g.dispatchEvent(new MouseEvent('click', {bubbles: true})); }")
     expect(page.locator(".map-card")).to_contain_text("Public record")
     check("Population" in page.locator(".map-card").inner_text() or "POPULATION" in page.locator(".map-card").inner_text(), "settlement card shows public stats")

@@ -11,8 +11,11 @@ const ZC = { "The Ice Belt": "#3fb8ff", "The Far North": "#dff1ff", Elysium: "#f
 const LAYERS = [
   ["terrain", "Terrain", true], ["hold", "Holdings", true], ["zones", "Zones", false], ["dist", "Districts", true], ["reg", "Regions", true],
   ["rlab", "Region names", true], ["dlab", "District names", true], ["set", "Settlements", true], ["out", "Outposts", true],
-  ["intel", "Intel", true], ["rumour", "Rumour areas", true], ["you", "You", true],
+  ["intel", "Intel", true], ["notes", "Talk & notes", false], ["rumour", "Rumour areas", true], ["you", "You", true],
 ];
+// Clustering and labels, in screen pixels / degrees per pixel. Below LABEL_K (zoomed in from the whole
+// planet) the selected and hovered markers get a name; below SOLO_K every lone marker does.
+const CLUSTER_PX = 28, LABEL_K = 0.25, SOLO_K = 0.1;
 const STAR = "M0 -1L.29 -.4L.95 -.31L.48 .15L.59 .81L0 .5L-.59 .81L-.48 .15L-.95 -.31L-.29 -.4Z";
 const KM_PER_DEG = (Math.PI * 3389.5) / 180; // ≈ 59.16 km per degree of latitude
 
@@ -24,7 +27,7 @@ export function loadAtlas() {
 
 export function createGroundMap() {
   const layers = Object.fromEntries(LAYERS.map(([id, , on]) => [id, on]));
-  let vb = { x: 0, y: 0, w: 360, h: 180 }, DATA = null, G = {}, ctxRef = null, markers = [], you = null, sel = null, sig = "", homed = false, loadErr = "";
+  let vb = { x: 0, y: 0, w: 360, h: 180 }, DATA = null, G = {}, ctxRef = null, markers = [], notes = [], you = null, sel = null, sig = "", homed = false, loadErr = "", lastClusters = [];
 
   // ---------- DOM skeleton (built once; re-attached on every tab render) ----------
   const svg = s("svg", { class: "gm-svg", role: "img", "aria-label": "Map of Mars: districts, settlements and your intel" });
@@ -124,7 +127,8 @@ export function createGroundMap() {
       const g = s("g", { class: "gm-pt" }, G.set);
       s("circle", { cx: st.x, cy: y, r: 16 * k, fill: "transparent" }, g);
       s("path", { d: STAR, transform: `translate(${st.x} ${y}) scale(${9 * k})`, fill: "#fff", stroke: "#000", "stroke-width": 1.4 / 9 }, g);
-      if (vb.w < 300 || W() > 700) txt(g, st.x, y + 12 * k, st.n, 12 * k, 600, "hanging");
+      const underYou = you && Math.hypot(st.x - you.x, y - you.y) < 6 * k;
+      if (vb.w < 300 || W() > 700) txt(g, st.x, y + (underYou ? 24 : 12) * k, st.n, 12 * k, 600, "hanging");
       asButton(g, st.n + ", settlement", () => select({ type: "place", place: st, kind: "Settlement" }));
     }
     for (const st of DATA.outposts) {
@@ -141,41 +145,94 @@ export function createGroundMap() {
     drawYou(k);
     vis();
   }
-  // Markers that share a spot fan out around it so each stays clickable.
-  function spread(list, k) {
-    const groups = new Map();
-    for (const m of list) { const key = Math.round(m.x / (14 * k)) + ":" + Math.round(m.y / (14 * k)); (groups.get(key) || groups.set(key, []).get(key)).push(m); }
-    for (const g of groups.values()) if (g.length > 1) g.forEach((m, i) => { const a = (i / g.length) * Math.PI * 2 - Math.PI / 2; m.dx = Math.cos(a) * 24 * k; m.dy = Math.sin(a) * 24 * k; });
-    return list;
+  // Markers drawn now: the Intel layer (map-worthy kinds) and, when switched on, Talk & notes.
+  const shownMarkers = () => markers.filter((m) => (m.layer === "notes" ? layers.notes : layers.intel));
+  // Greedy clustering in screen space: a marker within CLUSTER_PX of a cluster's first marker joins it.
+  function clusters(list, k) {
+    const r = CLUSTER_PX * k, out = [];
+    const order = [...list].sort((a, b) => (b.style === "solid") - (a.style === "solid") || a.ageDays - b.ageDays);
+    for (const m of order) {
+      const x = m.pos.lon, y = 90 - m.pos.lat;
+      const c = out.find((q) => Math.hypot(q.x - x, q.y - y) < r);
+      if (c) c.items.push({ m, x, y }); else out.push({ x, y, items: [{ m, x, y }] });
+    }
+    return out;
   }
+  const labelAttrs = (k, left) => ({ "text-anchor": left ? "end" : "start", "font-size": 11.5 * k, "font-weight": 600, "dominant-baseline": "middle", fill: "#f3e9e2", stroke: "#0c0806", "stroke-width": 3 * k, "paint-order": "stroke", "font-family": "Barlow Condensed, Barlow, sans-serif", "pointer-events": "none", "letter-spacing": ".04em" });
   function drawIntel(k) {
-    const list = spread(markers.map((m) => ({ m, x: m.pos.lon, y: 90 - m.pos.lat, dx: 0, dy: 0 })), k);
-    // a lone marker on the player's own spot steps aside so the reticle stays readable
-    if (you) for (const it of list) if (!it.dx && !it.dy && Math.hypot(it.x - you.x, it.y - you.y) < 10 * k) { it.dx = 24 * k * Math.cos(-0.6); it.dy = 24 * k * Math.sin(-0.6); }
-    const zoomed = vb.w < 140;
-    for (const { m, x, y } of list) if (m.style === "fuzzy") {
+    const list = shownMarkers();
+    for (const m of list) if (m.style === "fuzzy" && m.layer !== "notes") {
+      const x = m.pos.lon, y = 90 - m.pos.lat;
       const rKm = m.radiusKm || 80 + (1 - (m.reliability ?? 0.5)) * 320;
       const ry = rKm / KM_PER_DEG, rx = ry / Math.max(0.2, Math.cos((m.pos.lat * Math.PI) / 180));
       const col = kindOf(m.kind)[1];
       s("ellipse", { cx: x, cy: y, rx, ry, fill: col, "fill-opacity": 0.14 * ageFade(m.ageDays), stroke: col, "stroke-opacity": 0.75 * ageFade(m.ageDays), "stroke-width": 1.4, "stroke-dasharray": "5 4", "vector-effect": "non-scaling-stroke", "pointer-events": "none", class: "gm-fuzz" }, G.rumour);
     }
-    for (const { m, x: x0, y: y0, dx, dy } of list) {
-      const x = x0 + dx, y = y0 + dy;
+    const cl = clusters(list, k);
+    lastClusters = cl;
+    for (const c of cl) {
+      c.dx = 0; c.dy = 0;
+      // whatever sits on the player's own spot steps aside so the reticle stays clean
+      if (you && Math.hypot(c.x - you.x, c.y - you.y) < 12 * k) { c.dx = 30 * k * Math.cos(-0.7); c.dy = 30 * k * Math.sin(-0.7); }
+      const x = c.x + c.dx, y = c.y + c.dy;
       if (!inView(x, y, 30 * k)) continue;
-      const [, col] = kindOf(m.kind), on = sel && sel.type === "intel" && sel.id === m.id;
-      const g = s("g", { class: `gm-mk gm-${m.style}${on ? " on" : ""}`, opacity: ageFade(m.ageDays), "data-id": m.id }, G.intel);
-      if (dx || dy) s("line", { x1: x0, y1: y0, x2: x, y2: y, stroke: col, "stroke-width": 1.2 * k, "stroke-opacity": ".7" }, g);
-      s("circle", { cx: x, cy: y, r: 22 * k, fill: "transparent" }, g); // 44 px target
-      if (on) s("circle", { cx: x, cy: y, r: 17 * k, fill: "none", stroke: "#ff8a4c", "stroke-width": 2.5 * k }, g);
-      const solid = m.style === "solid";
-      s("circle", { cx: x, cy: y, r: 11.5 * k, fill: solid ? col : "#120c0ae6", stroke: solid ? "#120c0a" : col, "stroke-width": (solid ? 1.5 : 2) * k, "stroke-dasharray": m.style === "fuzzy" ? `${3 * k} ${2.4 * k}` : null }, g);
-      const gg = s("g", { transform: `translate(${x} ${y})` }, g); glyph(gg, m.kind, 15 * k, solid ? "#120c0a" : col);
-      const tag = m.style === "point" ? shortDate(m.asOf) : ageShort(m.ageDays);
-      const lab = zoomed ? `${m.label} · ${tag}` : tag;
-      const left = dx < -0.01 * k;
-      stext(g, x + (left ? -15 : 15) * k, y + 1 * k, lab, { "text-anchor": left ? "end" : "start", "font-size": 11 * k, "font-weight": 600, "dominant-baseline": "middle", fill: "#f3e9e2", stroke: "#0c0806", "stroke-width": 3 * k, "paint-order": "stroke", "font-family": "Barlow Condensed, Barlow, sans-serif", "pointer-events": "none", "letter-spacing": ".04em" });
-      asButton(g, `${kindLabel(m.kind)}: ${m.label}, ${STYLE_WORD[m.style] || ""} ${ageText(m.ageDays)}`, () => select({ type: "intel", id: m.id }));
+      if (c.items.length === 1) drawMarker(c.items[0].m, c, x, y, k);
+      else drawCluster(c, x, y, k);
     }
+  }
+  // Label side: away from the YOU reticle when the marker sits just left of it.
+  const labelLeft = (x, y, k) => !!you && x < you.x && you.x - x < 220 * k && Math.abs(y - you.y) < 22 * k;
+  function drawMarker(m, c, x, y, k) {
+    const [, col] = kindOf(m.kind), on = sel && sel.type === "intel" && sel.id === m.id;
+    const g = s("g", { class: `gm-mk gm-${m.style}${m.layer === "notes" ? " gm-note" : ""}${on ? " on" : ""}`, opacity: ageFade(m.ageDays), "data-id": m.id }, G.intel);
+    if (c.dx || c.dy) s("line", { x1: c.x, y1: c.y, x2: x, y2: y, stroke: col, "stroke-width": 1.2 * k, "stroke-opacity": ".7" }, g);
+    s("circle", { cx: x, cy: y, r: 22 * k, fill: "transparent" }, g); // 44 px target
+    if (on) s("circle", { cx: x, cy: y, r: 17 * k, fill: "none", stroke: "#ff8a4c", "stroke-width": 2.5 * k }, g);
+    const solid = m.style === "solid";
+    s("circle", { cx: x, cy: y, r: 11.5 * k, fill: solid ? col : "#120c0ae6", stroke: solid ? "#120c0a" : col, "stroke-width": (solid ? 1.5 : 2) * k, "stroke-dasharray": m.style === "fuzzy" ? `${3 * k} ${2.4 * k}` : null }, g);
+    const gg = s("g", { transform: `translate(${x} ${y})` }, g); glyph(gg, m.kind, 15 * k, solid ? "#120c0a" : col);
+    // names only off the whole-planet view: always for the selected one, for lone markers when well
+    // zoomed in, otherwise on hover/focus (CSS). The age lives on the card and the tooltip.
+    if (k < LABEL_K) {
+      const left = labelLeft(x, y, k);
+      const t = stext(g, x + (left ? -15 : 15) * k, y + 1 * k, m.label, labelAttrs(k, left));
+      t.setAttribute("class", "gm-lab" + (on || k < SOLO_K ? " show" : ""));
+    }
+    asButton(g, `${kindLabel(m.kind)}: ${m.label}, ${STYLE_WORD[m.style] || ""} ${ageText(m.ageDays)}`, () => select({ type: "intel", id: m.id }));
+  }
+  function drawCluster(c, x, y, k) {
+    const ids = c.items.map((i) => i.m.id);
+    const hasSel = sel && ((sel.type === "intel" && ids.includes(sel.id)) || (sel.type === "cluster" && sel.ids.join() === ids.join()));
+    const kinds = [...new Set(c.items.map((i) => i.m.kind))];
+    const col = kinds.length === 1 ? kindOf(kinds[0])[1] : "#f3e9e2";
+    const fresh = Math.max(...c.items.map((i) => ageFade(i.m.ageDays)));
+    const g = s("g", { class: "gm-cluster" + (hasSel ? " on" : ""), opacity: fresh, "data-count": c.items.length, "data-ids": ids.join(" ") }, G.intel);
+    if (c.dx || c.dy) s("line", { x1: c.x, y1: c.y, x2: x, y2: y, stroke: col, "stroke-width": 1.2 * k, "stroke-opacity": ".7" }, g);
+    s("circle", { cx: x, cy: y, r: 22 * k, fill: "transparent" }, g); // 44 px target
+    if (hasSel) s("circle", { cx: x, cy: y, r: 18.5 * k, fill: "none", stroke: "#ff8a4c", "stroke-width": 2.5 * k }, g);
+    s("circle", { cx: x, cy: y, r: 14.5 * k, fill: "#120c0af0", stroke: col, "stroke-width": 2 * k }, g);
+    s("circle", { cx: x, cy: y, r: 11 * k, fill: "none", stroke: col, "stroke-opacity": ".45", "stroke-width": 1 * k }, g);
+    stext(g, x, y + 0.8 * k, String(c.items.length), { "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 14 * k, "font-weight": 700, fill: col, "font-family": "Barlow Condensed, Barlow, sans-serif", "pointer-events": "none" });
+    if (hasSel && sel.type === "intel" && k < LABEL_K) {
+      const m = c.items.find((i) => i.m.id === sel.id).m, left = labelLeft(x, y, k);
+      stext(g, x + (left ? -19 : 19) * k, y + 1 * k, m.label, labelAttrs(k, left)).setAttribute("class", "gm-lab show");
+    }
+    const names = c.items.slice(0, 4).map((i) => i.m.label).join(", ") + (c.items.length > 4 ? ", …" : "");
+    asButton(g, `${c.items.length} reports here: ${names}`, () => openCluster(c));
+  }
+  // A cluster opens by zooming in when that pulls its markers apart (the closest distinct pair ends up
+  // about 40 px apart), else as a list on the card (markers on the very same spot, or at full zoom).
+  function openCluster(c) {
+    const xs = c.items.map((i) => i.x), ys = c.items.map((i) => i.y);
+    let minD = Infinity;
+    for (let a = 0; a < c.items.length; a++) for (let b = a + 1; b < c.items.length; b++) {
+      const d = Math.hypot(c.items[a].x - c.items[b].x, c.items[a].y - c.items[b].y); if (d > 1e-6 && d < minD) minD = d;
+    }
+    const target = Math.max(4, (minD / 40) * W());
+    if (Number.isFinite(minD) && target < vb.w * 0.9 && (minD / target) * W() >= CLUSTER_PX) {
+      centerOn((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, target); return;
+    }
+    select({ type: "cluster", ids: c.items.map((i) => i.m.id) });
   }
   function drawYou(k) {
     if (!you) return;
@@ -183,12 +240,17 @@ export function createGroundMap() {
     s("circle", { cx: you.x, cy: you.y, r: 15 * k, fill: "none", stroke: "#ff8a4c", "stroke-width": 2 * k, class: "gm-pulse" }, g);
     s("circle", { cx: you.x, cy: you.y, r: 6 * k, fill: "#ff8a4c", stroke: "#120c0a", "stroke-width": 2 * k }, g);
     for (const [a, b] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) s("line", { x1: you.x + a * 9 * k, y1: you.y + b * 9 * k, x2: you.x + a * 21 * k, y2: you.y + b * 21 * k, stroke: "#ff8a4c", "stroke-width": 2 * k }, g);
-    stext(g, you.x - 24 * k, you.y + 1 * k, "YOU", { "font-size": 12 * k, "font-weight": 700, "text-anchor": "end", "dominant-baseline": "middle", fill: "#ff8a4c", stroke: "#0c0806", "stroke-width": 3 * k, "paint-order": "stroke", "font-family": "Barlow Condensed, sans-serif", "letter-spacing": ".16em" });
+    // the YOU tag goes left of the reticle, or right / above when a marker sits there
+    const busy = (x0, x1, y0, y1) => lastClusters.some((c) => { const x = c.x + (c.dx || 0), y = c.y + (c.dy || 0); return x + 14 * k > x0 && x - 14 * k < x1 && y + 14 * k > y0 && y - 14 * k < y1; });
+    const side = !busy(you.x - 58 * k, you.x - 22 * k, you.y - 8 * k, you.y + 8 * k) ? "l" : !busy(you.x + 22 * k, you.x + 58 * k, you.y - 8 * k, you.y + 8 * k) ? "r" : "t";
+    const [tx, ty, anchor] = side === "l" ? [you.x - 24 * k, you.y + 1 * k, "end"] : side === "r" ? [you.x + 24 * k, you.y + 1 * k, "start"] : [you.x, you.y - 28 * k, "middle"];
+    stext(g, tx, ty, "YOU", { "font-size": 12 * k, "font-weight": 700, "text-anchor": anchor, "dominant-baseline": "middle", fill: "#ff8a4c", stroke: "#0c0806", "stroke-width": 3 * k, "paint-order": "stroke", "font-family": "Barlow Condensed, sans-serif", "letter-spacing": ".16em" });
   }
   function vis() {
     for (const [id] of LAYERS) {
       if (!G[id]) continue;
       if (id === "dist") G[id].style.strokeOpacity = layers[id] ? "" : "0";
+      else if (id === "intel") G[id].style.display = layers.intel || layers.notes ? "" : "none";
       else G[id].style.display = layers[id] ? "" : "none";
     }
   }
@@ -204,8 +266,17 @@ export function createGroundMap() {
     if (!sel || !DATA) { card.hidden = true; return; }
     let body;
     highlight(null);
-    if (sel.type === "intel") {
-      const m = markers.find((x) => x.id === sel.id);
+    if (sel.type === "cluster") {
+      const list = sel.ids.map((id) => markers.find((x) => x.id === id)).filter(Boolean);
+      if (!list.length) { card.hidden = true; return; }
+      body = [
+        h("div.map-card-kind", null, h("span", null, "Several reports")),
+        h("h2.map-card-title", null, `${list.length} here`),
+        h("p.map-fine", null, "These reports sit too close together to pull apart on the chart. Pick one."),
+        h("ul.map-list.map-cluster-list", null, list.map((m) => h("li", null, itemButton(m, () => select({ type: "intel", id: m.id }))))),
+      ];
+    } else if (sel.type === "intel") {
+      const m = markers.find((x) => x.id === sel.id) || notes.find((x) => x.id === sel.id);
       if (!m) { card.hidden = true; return; }
       const [, col] = kindOf(m.kind);
       const ico = s("svg", { viewBox: "-12 -12 24 24", width: 28, height: 28, "aria-hidden": "true" }); glyph(ico, m.kind, 20, col);
@@ -213,7 +284,9 @@ export function createGroundMap() {
         h("div.map-card-kind", null, ico, h("span", null, m.ship?.class || kindLabel(m.kind)), h("span.map-stamp." + m.style, null, STYLE_WORD[m.style] || m.style)),
         h("h2.map-card-title", null, m.label),
         h("p.map-card-text", null, m.text),
-        dl([...shipRows(m), ["Source", SOURCE[m.source] || m.source || "—"], ["As of", `${fmtDate(m.asOf, { short: true })} (${ageText(m.ageDays)})`], ["Where", m.where || `${fmtLat(m.pos.lat)}, ${fmtLon(m.pos.lon)}`], m.radiusKm ? ["Area", `about ${Math.round(m.radiusKm)} km across`] : null]),
+        dl([...shipRows(m), ["Source", SOURCE[m.source] || m.source || "—"], ["As of", `${fmtDate(m.asOf, { short: true })} (${ageText(m.ageDays)})`],
+          m.history > 1 ? ["Heard", `${m.history} times since ${fmtDate(m.firstAsOf || m.asOf, { short: true })}`] : null,
+          ["Where", m.where || (m.pos ? `${fmtLat(m.pos.lat)}, ${fmtLon(m.pos.lon)}` : "")], m.radiusKm ? ["Area", `about ${Math.round(m.radiusKm)} km across`] : null]),
         h("div.map-rel", null, h("span", null, "Reliability"), h("span.map-bar", null, h("i", { style: { width: Math.round((m.reliability ?? 0) * 100) + "%" } })), h("b", null, reliabilityWord(m.reliability ?? 0))),
       ];
     } else if (sel.type === "dist") {
@@ -308,7 +381,7 @@ export function createGroundMap() {
 
   // ---------- side panel ----------
   function drawLayers() {
-    mount(layerBox, LAYERS.map(([id, label]) => h("button.map-chip", { type: "button", "aria-pressed": String(!!layers[id]), on: { click: (e) => { layers[id] = !layers[id]; e.currentTarget.setAttribute("aria-pressed", String(layers[id])); vis(); } } }, label)));
+    mount(layerBox, LAYERS.map(([id, label]) => h("button.map-chip", { type: "button", "aria-pressed": String(!!layers[id]), on: { click: (e) => { layers[id] = !layers[id]; e.currentTarget.setAttribute("aria-pressed", String(layers[id])); if (id === "intel" || id === "notes") { if (sel?.type === "cluster") closeCard(); else overlays(); drawIntelList(); } else vis(); } } }, label)));
   }
   function drawLegend() {
     const kinds = [...new Set(markers.map((m) => m.kind))];
@@ -321,14 +394,27 @@ export function createGroundMap() {
       DATA ? h("div.map-owners", null, Object.values(DATA.owners).map((o) => h("span.map-owner", null, h("i", { style: { background: o.color } }), o.label)),
         h("span.map-owner", null, h("i.contested"), "Contested"), h("span.map-owner", null, h("i.lawless"), "Lawless")) : null);
   }
+  function itemButton(m, onClick) {
+    const [, col] = kindOf(m.kind); const v = s("svg", { viewBox: "-12 -12 24 24", width: 22, height: 22, "aria-hidden": "true" }); glyph(v, m.kind, 18, col);
+    return h("button.map-item" + (sel?.id === m.id ? ".on" : ""), { type: "button", on: { click: onClick } },
+      v, h("span.map-item-main", null, h("span.map-item-label", null, m.label), h("span.map-item-meta", null, `${m.ship?.class ? m.ship.class + (m.label.includes(m.ship.name) ? "" : " " + m.ship.name) : kindLabel(m.kind)} · ${STYLE_WORD[m.style] || ""} · ${ageText(m.ageDays)}${m.history > 1 ? ` · heard ${m.history}×` : ""}`)));
+  }
+  function showOnMap(m) {
+    if (m.pos) centerOn(m.pos.lon, 90 - m.pos.lat, Math.min(vb.w, 90));
+    select({ type: "intel", id: m.id });
+    const r = stage.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight + 40) stage.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+  let notesOpen = false;
   function drawIntelList() {
-    if (!markers.length) { mount(intelBox, h("p.map-empty", null, "Nothing on the chart yet. Intel you pick up (sightings, reports, rumours) will appear here with its date.")); return; }
-    const list = [...markers].sort((a, b) => a.ageDays - b.ageDays);
-    mount(intelBox, h("ul.map-list", null, list.map((m) => {
-      const [, col] = kindOf(m.kind); const v = s("svg", { viewBox: "-12 -12 24 24", width: 22, height: 22, "aria-hidden": "true" }); glyph(v, m.kind, 18, col);
-      return h("li", null, h("button.map-item" + (sel?.id === m.id ? ".on" : ""), { type: "button", on: { click: () => { centerOn(m.pos.lon, 90 - m.pos.lat, Math.min(vb.w, 90)); select({ type: "intel", id: m.id }); const r = stage.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight + 40) stage.scrollIntoView({ block: "start", behavior: "instant" }); } } },
-        v, h("span.map-item-main", null, h("span.map-item-label", null, m.label), h("span.map-item-meta", null, `${m.ship?.class ? m.ship.class + (m.label.includes(m.ship.name) ? "" : " " + m.ship.name) : kindLabel(m.kind)} · ${STYLE_WORD[m.style] || ""} · ${ageText(m.ageDays)}`))));
-    })));
+    const onMap = markers.filter((m) => m.layer !== "notes").sort((a, b) => a.ageDays - b.ageDays);
+    const talk = [...notes].sort((a, b) => a.ageDays - b.ageDays);
+    const mapPart = onMap.length ? h("ul.map-list", null, onMap.map((m) => h("li", null, itemButton(m, () => showOnMap(m)))))
+      : h("p.map-empty", null, "Nothing on the chart yet. Sightings and reports of convoys, garrisons, bands, storms and incidents will appear here with their date.");
+    const notesPart = talk.length ? h("details.map-details.map-notes", { open: notesOpen || null, on: { toggle: (e) => { notesOpen = e.currentTarget.open; } } },
+      h("summary", null, `Talk & notes (${talk.length})`),
+      h("p.map-fine", null, "People, colonies, news and rumours. They stay off the chart unless you switch on the Talk & notes layer."),
+      h("ul.map-list", null, talk.map((m) => h("li", null, itemButton(m, () => { const mk = markers.find((x) => x.id === m.id); if (mk && layers.notes) showOnMap(mk); else select({ type: "intel", id: m.id }); }))))) : null;
+    mount(intelBox, mapPart, notesPart);
   }
 
   // ---------- data from ctx (intel + player only) ----------
@@ -344,11 +430,13 @@ export function createGroundMap() {
     ctxRef = ctx;
     const all = ctx.intel ? ctx.intel.markers("ground") : [];
     markers = all.filter((m) => m.pos && Number.isFinite(m.pos.lon) && Number.isFinite(m.pos.lat));
-    const nsig = JSON.stringify([markers.map((m) => [m.id, m.ageDays]), ctx.state?.player?.location, !!DATA]);
+    notes = ctx.intel?.notes ? ctx.intel.notes() : [];
+    const nsig = JSON.stringify([markers.map((m) => [m.id, m.ageDays, m.asOf, m.history]), notes.map((m) => [m.id, m.asOf, m.history]), ctx.state?.player?.location, !!DATA]);
     if (nsig === sig) return;
     sig = nsig;
     you = DATA ? locate(ctx) : null;
-    if (sel?.type === "intel" && !markers.some((m) => m.id === sel.id)) sel = null;
+    if (sel?.type === "intel" && !markers.some((m) => m.id === sel.id) && !notes.some((m) => m.id === sel.id)) sel = null;
+    if (sel?.type === "cluster") { sel = null; card.hidden = true; }
     drawIntelList(); drawLegend();
     if (DATA) { overlays(); if (sel) showCard(); }
   }
@@ -366,7 +454,7 @@ export function createGroundMap() {
       } else if (DATA) requestAnimationFrame(() => fit());
     },
     // for tests
-    _debug: () => ({ vb: { ...vb }, markers: markers.length, you, sel }),
+    _debug: () => ({ vb: { ...vb }, markers: markers.length, notes: notes.length, you, sel, clusters: lastClusters.map((c) => c.items.length) }),
   };
 }
 
