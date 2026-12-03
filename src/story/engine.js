@@ -8,6 +8,7 @@ import { facBy } from "../rules/factions.js";
 import { turnPrompt, openingPrompt, openingProblems, condensePrompt } from "./prompts.js";
 import { structureProblems, canonProblems, normalizeTurn, normalizePerson, normalizeIntel } from "./check.js";
 import { StoryError } from "./sampler.js";
+import { trimTurnIntel } from "../state/intel.js";
 
 const ROLE_HINTS = [[/boss|foreman|shift lead|crew chief/i, "crew"], [/guard|soldier|marine|security|enforcer|militia/i, "soldier"], [/engineer|tech|mechanic|fitter/i, "engineer"], [/medic|doctor|nurse|surgeon/i, "medic"], [/pilot|driver/i, "pilot"], [/dock/i, "dock"], [/salvag|prospector/i, "salvager"], [/smuggl|fence|trader/i, "smuggler"], [/steward/i, "steward"], [/bishop|elder|council/i, "elder"], [/saint/i, "saint"], [/raider|dustrider/i, "raider"], [/duel|champion|swordmaster/i, "champion"], [/spy|agent|informant/i, "spy"], [/official|aide|governor|clerk|registrar/i, "official"], [/manager|officer|director|supervisor/i, "officer"], [/heir|house /i, "house"], [/child|kid|boy|girl/i, "child"]];
 const roleHint = (t) => (ROLE_HINTS.find(([re]) => re.test(t || "")) || [null, "worker"])[1];
@@ -67,6 +68,13 @@ export function createEngine({ store, hooks, sampler, canon, intel, ctx }) {
     return p;
   }
 
+  // At most two intel items a turn, none about the people or place of the scene, none repeated (SPEC §8).
+  // Trims t.intel in place so turn:after sees what was kept.
+  function turnIntel(t) {
+    const s = st();
+    t.intel = trimTurnIntel(t.intel, { present: t.present, people: (t.people || []).map((p) => p.name), location: s.player.location, playerName: s.player.name, known: s.intel || [], cap: 2 });
+    return t.intel;
+  }
   function applyTurn(t, { action, kind, forcedElapsed }) {
     const from = st().time;
     store.mutate((s) => {
@@ -90,7 +98,7 @@ export function createEngine({ store, hooks, sampler, canon, intel, ctx }) {
       s.meta.turns = (s.meta.turns || 0) + 1;
       if (t.death || s.player.stats.health <= 0) s.player.alive = false, s.meta.deathCause = t.death?.cause || "wounds";
     });
-    for (const i of t.intel) intel.add({ ...i, asOf: st().time });
+    for (const i of turnIntel(t)) intel.add({ ...i, asOf: st().time });
     return { from, to: st().time };
   }
 
@@ -159,7 +167,7 @@ export function createEngine({ store, hooks, sampler, canon, intel, ctx }) {
           s2.journal.push({ t: s2.time, text: op.journal || `${fmtDate(s2.time)}: the story begins at ${s2.player.homeColony}.` });
           s2.meta.opened = true; s2.meta.turns = 1;
         });
-        for (const i of op.intel) intel.add({ ...i, asOf: st().time });
+        for (const i of turnIntel(op)) intel.add({ ...i, asOf: st().time });
         await afterTurn({ from, to: st().time, kind: "opening", action: "", reply: op });
         return st();
       });

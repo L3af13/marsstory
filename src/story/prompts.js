@@ -15,7 +15,7 @@ export const TURN_FORMAT = `{"narration": "prose, second person, present tense, 
  "people": [{"name": "...", "new": true, "role": "...", "faction": "...", "relation": "to the player", "location": "...",
              "apparentAttitude": "how they seem toward the player, one or two words", "trueAttitude": "hidden", "agenda": "hidden", "secret": "hidden or empty", "note": "what the player has just learned about them"}],
  "facts": ["new established facts, short"],
- "intel": [{"about": "a place, power or person", "text": "...", "source": "seen|told|rumour|news|report|undercurrent", "reliability": 0.7, "where": "place it concerns"}],
+ "intel": [{"about": "the thing itself, named the same way every time (e.g. 'Frontier Lines convoy')", "kind": "convoy|roadTrain|crawlerFleet|fleet|garrison|band|storm|incident|station|tanker|ship|colony|person|news|rumour", "text": "...", "source": "seen|told|rumour|news|report|undercurrent", "reliability": 0.7, "where": "place it concerns"}],
  "journal": "one line for the player's journal, or empty",
  "death": null}`;
 
@@ -46,7 +46,8 @@ CHANGES (keep them small and earned)
 - statChanges per turn: health -40..+30, wellbeing -20..+20, standing -8..+8, renown -5..+5; marks and debt by realistic amounts (a shift's wage is about 5-15 marks; a meal or a day's air ration costs 1-3 marks). Use {} when nothing changes.
 - skillChanges: at most +1 to one skill, only after real practice or a hard test. Usually {}.
 - people: list anyone who matters in this scene and is new, or whose relation or attitude to the player changed. Mark new people "new": true and give them a name that fits their culture and does not repeat an existing name.
-- facts: concrete things now true in the story ("Owes Rosa Fischer 40 marks for the regulator"). intel: things the character learned about the wider world, with source and reliability.
+- facts: concrete things now true in the story ("Owes Rosa Fischer 40 marks for the regulator"). Things about the scene itself (this place, its mood, the people here) are facts.
+- intel is rare: only news of things BEYOND the current scene that the character has just learned for the first time, or that has changed (a convoy's position, a raid, a garrison on the move, a storm coming). Usually []. At most 2 items. Never intel about people in the scene (they go in "people") or about the place the character is in (that goes in "facts"). Do not repeat intel the player already has (listed above) unless it changed; then use the same "about" so it updates. Give each item a "kind".
 - elapsed: the time this turn takes, realistic for the action.
 - death: {"cause": "..."} only if the character dies; otherwise null.
 
@@ -103,7 +104,7 @@ export function logSection(state, turns = 8) {
   return "RECENT TURNS\n" + log.slice(from).map((e) => (e.kind === "player" ? `PLAYER: ${e.text}` : e.kind === "system" ? `(${e.text})` : `STORY: ${e.text}`)).join("\n\n") + "\n";
 }
 export function intelSection(items) {
-  return "WHAT THE PLAYER HAS HEARD OR SEEN OF THE WIDER WORLD (their intel; may be wrong)\n" + (items.map((i) => `- [${i.source}, ${i.asOf?.slice(0, 10)}, reliability ${i.reliability}] ${i.about}: ${i.text}`).join("\n") || "- nothing yet") + "\n";
+  return "WHAT THE PLAYER HAS HEARD OR SEEN OF THE WIDER WORLD (their intel; may be wrong; already known, do not send again unless it changed)\n" + (items.map((i) => `- [${i.source}, ${i.asOf?.slice(0, 10)}, reliability ${i.reliability}] ${i.about}${i.kind && i.kind !== "note" ? ` (${i.kind})` : ""}: ${i.text}`).join("\n") || "- nothing yet") + "\n";
 }
 export function extraSections(sections) {
   return sections.map((s) => `${String(s.title).toUpperCase()}\n${s.text}\n`).join("\n");

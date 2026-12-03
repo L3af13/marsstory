@@ -4,6 +4,7 @@
 import { SKILLS } from "../rules/skills.js";
 import { settlementBy } from "../rules/places.js";
 import { doctrineBreaches, DOCTRINE_NOTE } from "../rules/ships.js";
+import { normKind } from "../state/intel.js";
 
 const str = (v, max = 4000) => (typeof v === "string" ? v : v == null ? "" : String(v)).replace(/\u0000/g, "").slice(0, max).trim();
 const arr = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
@@ -113,7 +114,7 @@ export function normalizeIntel(i) {
   if (!i || typeof i !== "object") return null;
   const text = str(i.text, 400); if (!text) return null;
   const rel = Number(i.reliability);
-  return { about: str(i.about, 80) || "general", kind: str(i.kind, 40) || "note", text, source: SOURCES.includes(i.source) ? i.source : "told", reliability: Number.isFinite(rel) ? Math.max(0, Math.min(1, rel)) : 0.5, where: str(i.where, 80) };
+  return { about: str(i.about, 80) || "general", kind: normKind(str(i.kind, 40)), text, source: SOURCES.includes(i.source) ? i.source : "told", reliability: Number.isFinite(rel) ? Math.max(0, Math.min(1, rel)) : 0.5, where: str(i.where, 80) };
 }
 export function normalizeTurn(o) {
   const choices = arr(o.choices).map((c) => str(typeof c === "object" && c ? c.label || c.action : c, 140)).filter(Boolean).slice(0, 4);
