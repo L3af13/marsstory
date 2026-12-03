@@ -11,3 +11,4 @@ export * as jobs from "./jobs.js";
 export * as complications from "./complications.js";
 export * as player from "./player.js";
 export * as calendar from "./calendar.js";
+export * as ships from "./ships.js";

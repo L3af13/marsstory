@@ -3,6 +3,7 @@
 // normalize*() coerces a reply into safe, bounded values (always applied).
 import { SKILLS } from "../rules/skills.js";
 import { settlementBy } from "../rules/places.js";
+import { doctrineBreaches, DOCTRINE_NOTE } from "../rules/ships.js";
 
 const str = (v, max = 4000) => (typeof v === "string" ? v : v == null ? "" : String(v)).replace(/\u0000/g, "").slice(0, max).trim();
 const arr = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
@@ -32,6 +33,8 @@ export function canonProblems(o, state, { notables = [], places = [] } = {}) {
   // Guns are rare: routine gunplay breaks canon.
   const gun = (text.match(/\b(gunfire|gunfight|shoot(?:s|ing)?|shot(?:s)? (?:rang|fired)|pistol|rifle|bullets?|opens? fire|fired (?:a|his|her|their) (?:gun|weapon))\b/gi) || []).length;
   if (gun >= 3) p.push("Firearms are rare on Mars and a shot fired in a colony is a major event; don't make gunplay routine. Use blades, fists, doors and seals.");
+  // Spacecraft doctrine: the Torch Rule and Scar doctrine (rules/ships.js).
+  for (const b of doctrineBreaches([text])) p.push(`${DOCTRINE_NOTE[b.rule]} Rewrite this: "${b.text}"`);
   // Saints decline duels.
   if (/\bduel/i.test(text) && /\b(Saint|Bountiful)\b/.test(text) && /\b(accepts?|fights?|agree[sd]?) (?:the |a )?duel/i.test(text)) p.push("Saints refuse duels; a Saint should not accept or fight a duel.");
   // Hidden numbers must not be narrated.

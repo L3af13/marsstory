@@ -38,6 +38,7 @@ RULES OF THE WORLD (must hold)
 - Firearms are rare and remarkable; fights use blades, fists, tools, doors and seals. A shot fired in a colony is a major event.
 - Honour: elite duels are declared before witnesses with terms; workers settle things more roughly. Saints refuse duels.
 - Travel takes time: rovers and road trains take days between settlements; tiltrotors and thrummers take hours; hoppers are fast but very costly. Phobos is reached by launch from a launch field.
+- Spacecraft fit the SPACECRAFT classes and doctrine in the canon digest; name only ships the character could know of. Near Phobos or Luna nobody shatters ships: fights cripple drives and radiators and end in boarding actions, and boarding fights are blade fights. Nobody lights a fusion torch in low orbit or near the surface: landers and dropships aerobrake and land on chemical rockets.
 - The player's own words about their past, job or complication are true for the story; fit them into canon. If something contradicts canon, keep its spirit and bend the details quietly.
 - Outcomes follow the character's skills (0-20: 5 is an ordinary worker, 10 skilled, 15 expert, 20 among the best on Mars), traits, gear and circumstances. Failure is allowed and should be interesting. Actions have costs.
 

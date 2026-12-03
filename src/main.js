@@ -29,8 +29,9 @@ async function use(name, ms = 12000) {
 }
 async function loadData() {
   const get = async (n) => { const r = await fetch(`data/${n}.json`); if (!r.ok) throw new Error(`data/${n}.json: ${r.status}`); return r.json(); };
-  const [canon, places, people, factions] = await Promise.all(["canon", "places", "people", "factions"].map(get));
-  return { digest: canon.digest, sections: canon.sections, startYear: canon.startYear, places, people, factions };
+  const [canon, places, people, factions, ships] = await Promise.all(["canon", "places", "people", "factions", "ships"].map(get));
+  rules.ships.setCatalog(ships); // ctx.rules.ships works from here on
+  return { digest: canon.digest, sections: canon.sections, startYear: canon.startYear, places, people, factions, ships };
 }
 
 async function boot() {

@@ -3,6 +3,7 @@
 // - data/places.json  : settlements and outposts (public facts, map coords; hidden stats kept apart)
 // - data/people.json  : canon notables
 // - data/factions.json: factions from src/rules/factions.js with bloc and kind
+// - data/ships.json   : canon/ships.json (ship classes, fits, naming pools, famous ships, doctrine)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,7 @@ const bible = read("canon/bible.md");
 const colonies = JSON.parse(read("canon/colonies.json"));
 const holdings = JSON.parse(read("canon/holdings.json"));
 const people = JSON.parse(read("canon/people.json"));
+const ships = JSON.parse(read("canon/ships.json"));
 
 // ---- bible sections by "## " heading, blank lines squeezed ----
 const sections = {};
@@ -45,6 +47,22 @@ const notables = people.map((p) => ({ ...p, traits: String(p.traits || "").split
 // ---- factions ----
 const factions = FAC.map((f) => ({ name: f[0], group: f[1], bloc: BLOCS[f[1]] || f[1], cultures: f[2], kind: f[3] }));
 
+// ---- spacecraft block (canon/ships.json doctrine + one short line per class; kept <= 1.2 KB) ----
+// Short role words per class, condensed from each class's "role" in canon/ships.json.
+const SHORT = { Hauler: "convoy backbone", Tanker: "fuel runs", Courier: "fast", Tug: "salvage", Lander: "Phobos-surface",
+  Cutter: "boarding", Lancer: "strike craft", "Drop pod": "one-use raid", Dropship: "orbit-surface assault",
+  Picket: "customs", Corvette: "light hunter", "Missile boat": "one strike", Escort: "workhorse, 1 dropship",
+  Destroyer: "hunter", Cruiser: "flagship", Monitor: "bloc capital", "Assault carrier": "invasion; none at Mars",
+  Breacher: "mass boarding", Interdictor: "nets an orbit", Listener: "signals spy", Tender: "supply", Gunship: "drop-zone fire support", "Q-ship": "disguised hauler, denied" };
+const tiers = [];
+for (const c of ships.classes) { let t = tiers.find((x) => x.tier === c.tier); if (!t) tiers.push(t = { tier: c.tier, list: [] }); t.list.push(`${c.class} (${SHORT[c.class] || c.role.split(/[:;,]/)[0].toLowerCase()})`); }
+const spacecraft = `SPACECRAFT
+Scar doctrine: nobody shatters ships near Phobos or Luna; railguns and missiles cripple drives and radiators; fights end in boarding actions with blades; nukes near a moon are unthinkable.
+Torch Rule: no fusion torch in low orbit or near the surface; landers and dropships aerobrake and land on chemical rockets (a burning streak across the pink sky; staged from Phobos, ~6 h out). Breaking either is infamous.
+Travel: convoys 7-9 months in the windows; couriers and warships 3-4 months, at great cost.
+Classes: ${tiers.map((t) => `${t.tier}: ${t.list.join(", ")}`).join(". ")}.`;
+if (spacecraft.length > 1200) throw new Error(`gen-data: the spacecraft block is ${spacecraft.length} chars (max 1200)`);
+
 // ---- compact digest (every line is condensed from canon/bible.md) ----
 const settleLines = places.filter((p) => p.type === "Major settlement").map((p) => `- ${p.name}: ${p.holder}, founded ${p.founded}, ~${p.population} people. ${p.public["Run by"] || ""}. ${p.public["Main industry"] || ""}.`).join("\n");
 const outpostLines = places.filter((p) => p.type && p.type !== "Major settlement" && p.public["Run by"]).map((p) => `- ${p.name}: ${p.public["Run by"]}; ${p.public["Main industry"] || ""}`).join("\n");
@@ -64,10 +82,12 @@ MAJOR SETTLEMENTS
 ${settleLines}
 
 OUTPOSTS
-${outpostLines}`;
+${outpostLines}
+
+${spacecraft}`;
 
 const out = { generated: new Date().toISOString().slice(0, 10), startYear: 2110, digest, sections };
 fs.mkdirSync(path.join(ROOT, "data"), { recursive: true });
 const w = (n, v) => fs.writeFileSync(path.join(ROOT, "data", n), JSON.stringify(v));
-w("canon.json", out); w("places.json", places); w("people.json", notables); w("factions.json", factions);
-console.log(`gen-data: digest ${digest.length} chars, ${Object.keys(sections).length} sections, ${places.length} places, ${notables.length} people, ${factions.length} factions`);
+w("canon.json", out); w("places.json", places); w("people.json", notables); w("factions.json", factions); w("ships.json", ships);
+console.log(`gen-data: digest ${digest.length} chars (spacecraft ${spacecraft.length}), ${ships.classes.length} ship classes, ${Object.keys(sections).length} sections, ${places.length} places, ${notables.length} people, ${factions.length} factions`);
