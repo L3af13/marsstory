@@ -9,6 +9,7 @@ import { turnPrompt, openingPrompt, openingProblems, condensePrompt } from "./pr
 import { structureProblems, canonProblems, normalizeTurn, normalizePerson, normalizeIntel } from "./check.js";
 import { StoryError } from "./sampler.js";
 import { trimTurnIntel } from "../state/intel.js";
+import { fixText } from "../core/text.js";
 
 const ROLE_HINTS = [[/boss|foreman|shift lead|crew chief/i, "crew"], [/guard|soldier|marine|security|enforcer|militia/i, "soldier"], [/engineer|tech|mechanic|fitter/i, "engineer"], [/medic|doctor|nurse|surgeon/i, "medic"], [/pilot|driver/i, "pilot"], [/dock/i, "dock"], [/salvag|prospector/i, "salvager"], [/smuggl|fence|trader/i, "smuggler"], [/steward/i, "steward"], [/bishop|elder|council/i, "elder"], [/saint/i, "saint"], [/raider|dustrider/i, "raider"], [/duel|champion|swordmaster/i, "champion"], [/spy|agent|informant/i, "spy"], [/official|aide|governor|clerk|registrar/i, "official"], [/manager|officer|director|supervisor/i, "officer"], [/heir|house /i, "house"], [/child|kid|boy|girl/i, "child"]];
 const roleHint = (t) => (ROLE_HINTS.find(([re]) => re.test(t || "")) || [null, "worker"])[1];
@@ -22,7 +23,7 @@ export function partialNarration(text) {
     if (c === '"') break;
     out += c;
   }
-  return out;
+  return fixText(out);
 }
 
 export function createEngine({ store, hooks, sampler, canon, intel, ctx }) {

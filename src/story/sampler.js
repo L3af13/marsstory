@@ -11,6 +11,8 @@ const FRIENDLY = {
 };
 export const friendly = (e) => (e && FRIENDLY[e.code]) || (e && e.message) || "The storyteller stumbled. Try again.";
 
+import { fixDeep, fixText } from "../core/text.js";
+
 export function createSampler(raw, { onBusy } = {}) {
   let cap = raw || null;
   let busy = 0;
@@ -21,7 +23,9 @@ export function createSampler(raw, { onBusy } = {}) {
     setBusy(1, label);
     try {
       const fn = kind === "json" ? cap.json : cap;
-      return await fn(input, { modelTier: "default", cache: false, ...o });
+      const onText = o.onText ? (p) => o.onText({ ...p, text: fixText(p && p.text) }) : undefined;
+      const r = await fn(input, { modelTier: "default", cache: false, ...o, ...(onText ? { onText } : {}) });
+      return kind === "json" ? fixDeep(r) : r && typeof r.text === "string" ? { ...r, text: fixText(r.text) } : r;
     } catch (e) {
       const code = e && e.code;
       if (code === "not_granted") cap = null;

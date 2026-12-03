@@ -51,7 +51,7 @@ CHANGES (keep them small and earned)
 - elapsed: the time this turn takes, realistic for the action.
 - death: {"cause": "..."} only if the character dies; otherwise null.
 
-Return ONLY one JSON object, no prose around it, in this format:
+Return ONLY one JSON object, no prose around it. Paragraph breaks in text are a normal JSON newline escape; never write a doubled backslash or put a backslash before a name. Format:
 ${TURN_FORMAT}`;
 }
 

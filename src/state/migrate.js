@@ -1,9 +1,10 @@
+import { fixText } from "../core/text.js";
 // Migrations and sanitising of loaded/imported saves. Throws on anything that isn't a save.
 import { SCHEMA_VERSION, emptyWorld } from "./schema.js";
 import { SKILLS } from "../rules/skills.js";
 import { cleanShip, collapseIntel } from "./intel.js";
 
-const S = (v, max = 2000) => (typeof v === "string" ? v.slice(0, max) : v == null ? "" : String(v).slice(0, max));
+const S = (v, max = 2000) => (typeof v === "string" ? fixText(v).slice(0, max) : v == null ? "" : String(v).slice(0, max));
 const N = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 const A = (v) => (Array.isArray(v) ? v : []);
 const O = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
