@@ -72,7 +72,7 @@ ok(cal.lightLagMinutes("2110-03-01") > 3 && cal.lightLagMinutes("2110-03-01") < 
 let t0 = performance.now(); for (let i = 0; i < 300; i++) cal.inSilence(`2${110 + (i % 30)}-0${1 + (i % 9)}-15`); ok(performance.now() - t0 < 1500, "inSilence is fast");
 // Fog of war: map code never reads hidden world state.
 for (const f of fs.readdirSync(new URL("../../src/maps/", import.meta.url))) {
-  const src = fs.readFileSync(new URL("../../src/maps/" + f, import.meta.url), "utf8");
+  const src = fs.readFileSync(new URL("../../src/maps/" + f, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1"); // code only
   ok(!/\.world\b|\bhidden\b\s*[\[.]|trueAttitude|agenda|secrets/.test(src), `src/maps/${f} reads no hidden state`);
 }
 console.log(`test_orbits: ${n} checks passed`);
