@@ -46,6 +46,8 @@ A phase is an installer `(ctx) => void | Promise<void>`. Add it to the `PHASES` 
 | `turn:after` | `{kind, action, reply, state}` | After the reply has been applied (state already updated). `reply` is the normalised turn (`narration, elapsed, location, present, choices, statChanges, skillChanges, people, facts, intel, journal, death`). The core autosaves on this hook. |
 | `time:advanced` | `{from, to, months: ["YYYY-MM", ...], reason: "opening"|"turn"|"skip"}` | After any change of `state.time`, before `turn:after`. `months` lists month boundaries crossed: Phase 2 runs one world turn per entry. |
 | `save:loaded` | `{state, slotId, imported?}` | After a save is loaded from a slot or imported. |
+| `succession:done` (Phase 4) | `{from, to, state}` | After an heir took over: `from` is the dead player's sheet, `to` the new player; the bridging scene is applied (it also emits `turn:before`/`time:advanced`/`turn:after` with `kind`/`reason` `"succession"`). |
+| `forge:kept` (Phase 4) | `{people, state}` | People kept in the Forge tab were added to `state.people` (`forged: true`, `introduced: false` until the story names them). |
 | `character:died` | `{cause, player, state}` | After a turn in which the storyteller returned `death` or health reached 0. `state.player.alive` is already false. Phase 4 handles succession; with no handler the Story tab shows an end notice. |
 
 ### Rules for every phase

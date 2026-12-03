@@ -21,6 +21,30 @@
         opening: { narration: para(1) + "\n\n" + para(5) + "\n\n" + para(9), time: "06:40", location: "Corvane Arcadia, crawler yard", present: sk.slice(0, 3).map((s) => s.name), choices: ["Report to the boss", "Check the seals on the hauler", "Ask around about last night", "Keep your head down"], facts: ["The shift starts at 07:00."], intel: [{ about: "Corvane Arcadia", text: "Rumour says the refinery quotas are going up.", source: "rumour", reliability: 0.4, where: "Corvane Arcadia" }], journal: "First day of the new contract." },
       };
     }
+    // ---- Phase 4: the forge (people), the bridging scene after a death ----
+    if (p.includes("SKELETONS (fixed by the rules")) {
+      const m = /SKELETONS[^\n]*\n(\[[\s\S]*?\n\])/.exec(p);
+      const sk = m ? JSON.parse(m[1]) : [];
+      const first = ((/EXISTING PEOPLE[^\n]*\n([^\n]+?) \(/.exec(p) || [])[1]) || (sk[0] && sk[0].name);
+      const inject = p.includes("THE PLAYER'S IDEA: INJECT");
+      window.__forgeCalls = (window.__forgeCalls || 0) + 1;
+      return sk.map((x, i) => ({ key: x.key, personality: `Forged personality ${i}.`, appearance: "Dust in the creases of a patched suit.",
+        backstory: (inject ? "<img src=x onerror=window.__f=1> " : "") + `Came up through the ${x.location} yards (call ${window.__forgeCalls}).`, family_history: "A family of fitters.",
+        reputation: `Known as steady around ${x.location}.`, allegiances: { public: x.faction, hidden: "" }, goal: "FORGED-GOAL " + i, secret: "FORGED-SECRET " + i,
+        hooks: [{ person: x.tie ? x.tie.person : first, tie: x.tie ? x.tie.as : "knows of them" }] }));
+    }
+    if (p.includes("THE BRIDGING SCENE")) {
+      const sec = (p.split("THE CIRCLE AND PEOPLE IN THE SCENE")[1] || "").split(/\n\n(?:OTHER PEOPLE|ESTABLISHED FACTS)/)[0];
+      const names = [...sec.matchAll(/^- (?:\[present\] )?([^;\n]+);[^\n]*$/gm)].filter((m) => !m[0].includes("DEAD")).map((m) => m[1].trim());
+      const heir = (/^Name: (.+)$/m.exec(p.split("THE HEIR, NOW THE PLAYER CHARACTER")[1] || "") || [])[1] || "the heir";
+      window.__bridging = (window.__bridging || 0) + 1;
+      return { narration: `BRIDGING SCENE for ${heir}. ` + para(3) + "\n\n" + para(8), elapsed: { days: 6 }, location: "Corvane Arcadia, the chapel ring", present: names.slice(0, 2),
+        choices: ["Read the ledger", "Find the foreman", "Visit the grave niche"],
+        heir: { appearance: "Tall and pale, with the dead's eyes.", personality: "Guarded.", history: "Grew up in the yards.", complication: "The company wants the debt paid by spring." },
+        possessions: ["a worn short sword", "a bunk in the crawler barracks"], grudges: names.length ? [{ name: names[0], why: "blames the family for the accident" }] : [],
+        people: names.map((n, i) => ({ name: n, relation: i === 0 ? "rival of the family" : "family friend", apparentAttitude: i === 0 ? "hostile" : "warm", trueAttitude: "HIDDEN-TRUE-B", agenda: "HIDDEN-AGENDA-B", secret: "HIDDEN-SECRET-B", note: `${n} came to the funeral.` })),
+        facts: ["The funeral was held in the chapel ring."], journal: `Buried the dead; ${heir} carries on.` };
+    }
     turnNo++;
     const skip = p.includes("TIME SKIP");
     const act = (/THE PLAYER'S ACTION\n([^\n]*)/.exec(p) || [])[1] || "";
@@ -34,7 +58,7 @@
       people: [{ name: "Rosa Quintero " + turnNo, new: true, role: "Refinery clerk", faction: "House Corvane", relation: "acquaintance", apparentAttitude: "curious", trueAttitude: "HIDDEN-TRUE-NEW", agenda: "HIDDEN-AGENDA-NEW", secret: "HIDDEN-SECRET-NEW", note: "Keeps the ration ledgers." + (inject ? " <img src=x onerror=window.__z=1>" : "") }],
       facts: [`Fact from turn ${turnNo}.`],
       intel: [{ about: "Bastion station", text: `Convoy escorts doubled (turn ${turnNo}).`, source: "told", reliability: 0.7, where: "Bastion station" }],
-      journal: `Turn ${turnNo}: ${act.slice(0, 40)}`, death: null,
+      journal: `Turn ${turnNo}: ${act.slice(0, 40)}`, death: act.includes("DIE") ? { cause: "crushed when the crawler's lift arm failed" } : null,
     };
   }
   // ---- Phase 2: schema-valid world-turn replies, with canaries that must never reach the DOM ----

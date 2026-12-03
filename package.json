@@ -7,7 +7,7 @@
   "scripts": {
     "gen": "node tools/gen-data.js",
     "build": "node tools/build.js",
-    "test": "node tools/build.js && node tools/test/test_rules.mjs && python3 tools/test/test_phase1.py"
+    "test": "node tools/build.js && node tools/test/test_rules.mjs && node tools/test/test_world.mjs && node tools/test/test_life.mjs && python3 tools/test/test_phase1.py && python3 tools/test/test_phase2.py && python3 tools/test/test_phase4.py"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"
