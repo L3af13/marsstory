@@ -5,7 +5,7 @@
 // Pan/zoom/pinch and click handling are ported from canon/source/atlas_prototype.html.
 import { h, mount, clear } from "../core/esc.js";
 import { fmtDate } from "../core/dates.js";
-import { s, stext, glyph, kindOf, kindLabel, SOURCE, STYLE_WORD, ageText, reliabilityWord, ageFade } from "./marks.js";
+import { s, stext, glyph, kindOf, kindLabel, shipRows, SOURCE, STYLE_WORD, ageText, reliabilityWord, ageFade } from "./marks.js";
 
 const ZC = { "The Ice Belt": "#3fb8ff", "The Far North": "#dff1ff", Elysium: "#ff9a3c", Tharsis: "#ff4f4f", "The Equatorial Belt": "#ffd23f", Syrtis: "#7ed957", "The Southern Highlands": "#b9b2a5", Hellas: "#a66cff", Argyre: "#ff7ac0", "The Far South": "#f2f7fb" };
 const LAYERS = [
@@ -210,10 +210,10 @@ export function createGroundMap() {
       const [, col] = kindOf(m.kind);
       const ico = s("svg", { viewBox: "-12 -12 24 24", width: 28, height: 28, "aria-hidden": "true" }); glyph(ico, m.kind, 20, col);
       body = [
-        h("div.map-card-kind", null, ico, h("span", null, kindLabel(m.kind)), h("span.map-stamp." + m.style, null, STYLE_WORD[m.style] || m.style)),
+        h("div.map-card-kind", null, ico, h("span", null, m.ship?.class || kindLabel(m.kind)), h("span.map-stamp." + m.style, null, STYLE_WORD[m.style] || m.style)),
         h("h2.map-card-title", null, m.label),
         h("p.map-card-text", null, m.text),
-        dl([["Source", SOURCE[m.source] || m.source || "—"], ["As of", `${fmtDate(m.asOf, { short: true })} (${ageText(m.ageDays)})`], ["Where", m.where || `${fmtLat(m.pos.lat)}, ${fmtLon(m.pos.lon)}`], m.radiusKm ? ["Area", `about ${Math.round(m.radiusKm)} km across`] : null]),
+        dl([...shipRows(m), ["Source", SOURCE[m.source] || m.source || "—"], ["As of", `${fmtDate(m.asOf, { short: true })} (${ageText(m.ageDays)})`], ["Where", m.where || `${fmtLat(m.pos.lat)}, ${fmtLon(m.pos.lon)}`], m.radiusKm ? ["Area", `about ${Math.round(m.radiusKm)} km across`] : null]),
         h("div.map-rel", null, h("span", null, "Reliability"), h("span.map-bar", null, h("i", { style: { width: Math.round((m.reliability ?? 0) * 100) + "%" } })), h("b", null, reliabilityWord(m.reliability ?? 0))),
       ];
     } else if (sel.type === "dist") {
@@ -327,7 +327,7 @@ export function createGroundMap() {
     mount(intelBox, h("ul.map-list", null, list.map((m) => {
       const [, col] = kindOf(m.kind); const v = s("svg", { viewBox: "-12 -12 24 24", width: 22, height: 22, "aria-hidden": "true" }); glyph(v, m.kind, 18, col);
       return h("li", null, h("button.map-item" + (sel?.id === m.id ? ".on" : ""), { type: "button", on: { click: () => { centerOn(m.pos.lon, 90 - m.pos.lat, Math.min(vb.w, 90)); select({ type: "intel", id: m.id }); const r = stage.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight + 40) stage.scrollIntoView({ block: "start", behavior: "instant" }); } } },
-        v, h("span.map-item-main", null, h("span.map-item-label", null, m.label), h("span.map-item-meta", null, `${kindLabel(m.kind)} · ${STYLE_WORD[m.style] || ""} · ${ageText(m.ageDays)}`))));
+        v, h("span.map-item-main", null, h("span.map-item-label", null, m.label), h("span.map-item-meta", null, `${m.ship?.class ? m.ship.class + (m.label.includes(m.ship.name) ? "" : " " + m.ship.name) : kindLabel(m.kind)} · ${STYLE_WORD[m.style] || ""} · ${ageText(m.ageDays)}`))));
     })));
   }
 

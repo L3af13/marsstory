@@ -4,7 +4,7 @@
 import { h, mount } from "../core/esc.js";
 import { fmtDate } from "../core/dates.js";
 import * as O from "./orbits.js";
-import { s, stext, glyph, kindOf, kindLabel, SOURCE, STYLE_WORD, ageText, reliabilityWord, ageFade } from "./marks.js";
+import { s, stext, glyph, kindOf, kindLabel, shipRows, SOURCE, STYLE_WORD, ageText, reliabilityWord, ageFade } from "./marks.js";
 
 const DAY = 864e5;
 const PLANET = {
@@ -99,12 +99,14 @@ export function createSystemMap() {
     const gg = s("g", { transform: `translate(${x} ${y})` }, mg); glyph(gg, m.kind, 14 * K, solid ? "#120c0a" : col);
     const name = W() < 520 && m.label.length > 20 ? m.label.slice(0, 18).trimEnd() + "…" : m.label;
     label(mg, x + (left ? -14 : 14) * K, y, `${name}${extra}`, { anchor: left ? "end" : "start", size: 11.5, op: 0.95 });
-    asButton(mg, `${kindLabel(m.kind)}: ${m.label}, ${STYLE_WORD[m.style] || ""} ${ageText(m.ageDays)}`, () => { sel = m.id; showCard(); redraw(); });
+    asButton(mg, `${m.ship?.class ? m.ship.class + " " + m.ship.name : kindLabel(m.kind)}: ${m.label}, ${STYLE_WORD[m.style] || ""} ${ageText(m.ageDays)}`, () => { sel = m.id; showCard(); redraw(); });
   }
-  function fan(items) { // spread markers that share a spot
+  function fan(items) { // spread markers that share a spot (ships at Phobos, a convoy and its escort)
     const groups = new Map();
     for (const it of items) { const key = Math.round(it.x / (16 * K)) + ":" + Math.round(it.y / (16 * K)); (groups.get(key) || groups.set(key, []).get(key)).push(it); }
-    for (const g of groups.values()) g.forEach((it, i) => { if (g.length > 1) { const a = (i / g.length) * 2 * Math.PI - Math.PI / 2; it.x += Math.cos(a) * 22 * K; it.y += Math.sin(a) * 22 * K; } });
+    // stack them in a column below the spot, so labels (which sit beside each marker) never cross
+    // each other or the body's own name above it
+    for (const g of groups.values()) if (g.length > 1) g.forEach((it, i) => { it.y += (14 + i * 26) * K; });
     return items;
   }
 
@@ -297,10 +299,10 @@ export function createSystemMap() {
     const r = m.route ? routeState(m, shown()) : null;
     mount(card, h("button.map-close", { type: "button", "aria-label": "Close", on: { click: () => { sel = null; card.hidden = true; redraw(); } } }, "×"),
       h("div.map-card-body", null,
-        h("div.map-card-kind", null, ico, h("span", null, kindLabel(m.kind)), h("span.map-stamp." + m.style, null, STYLE_WORD[m.style] || m.style)),
+        h("div.map-card-kind", null, ico, h("span", null, m.ship?.class || kindLabel(m.kind)), h("span.map-stamp." + m.style, null, STYLE_WORD[m.style] || m.style)),
         h("h2.map-card-title", null, m.label),
         h("p.map-card-text", null, m.text),
-        dl([["Source", SOURCE[m.source] || m.source || "—"], ["As of", `${fmtDate(m.asOf, { short: true })} (${ageText(m.ageDays)})`],
+        dl([...shipRows(m), ["Source", SOURCE[m.source] || m.source || "—"], ["As of", `${fmtDate(m.asOf, { short: true })} (${ageText(m.ageDays)})`],
           m.body ? ["At", m.body] : null,
           m.route ? ["Route", `${m.route.from} → ${m.route.to}`] : null,
           m.route ? ["Departs", fmtDate(m.route.depart, { short: true })] : null,
@@ -316,7 +318,7 @@ export function createSystemMap() {
       const [, col] = kindOf(m.kind); const v = s("svg", { viewBox: "-12 -12 24 24", width: 22, height: 22, "aria-hidden": "true" }); glyph(v, m.kind, 18, col);
       const where = m.route ? `${m.route.from} → ${m.route.to}` : m.body || "";
       return h("li", null, h("button.map-item" + (sel === m.id ? ".on" : ""), { type: "button", on: { click: () => { sel = m.id; const b = normBody(m.body); if (b && GROUP[b] === "Mars" && b !== "Mars") mode = "mars"; else if (b && (b === "Luna" || b === "Scar")) mode = "earth"; else mode = "system"; drawModes(); showCard(); redraw(); } } },
-        v, h("span.map-item-main", null, h("span.map-item-label", null, m.label), h("span.map-item-meta", null, `${kindLabel(m.kind)} · ${where} · ${ageText(m.ageDays)}`))));
+        v, h("span.map-item-main", null, h("span.map-item-label", null, m.label), h("span.map-item-meta", null, [m.ship?.class ? `${m.ship.class}${m.label.includes(m.ship.name) ? "" : " " + m.ship.name}${m.ship.owner ? ", " + m.ship.owner : ""}` : kindLabel(m.kind), where, ageText(m.ageDays)].filter(Boolean).join(" · ")))));
     })));
   }
   function update(ctx) {

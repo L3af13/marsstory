@@ -15,6 +15,7 @@ export const KINDS = {
   convoy: ["Convoy", MOVE, "M-9 -3.5h5v7h-5zM-2.5 -3.5h5v7h-5zM4 -3.5h5v7h-5z", true],
   roadTrain: ["Road train", MOVE, "M-10 -3h6v6h-6zM-2 -3h6v6h-6zM6 -1h4v4h-4zM-4 0h2M4 0h2", true],
   crawlerFleet: ["Crawler fleet", MOVE, "M-9 -6h18v7h-18zM-8 4a2.5 2.5 0 1 0 0.1 0M0 4a2.5 2.5 0 1 0 0.1 0M8 4a2.5 2.5 0 1 0 0.1 0", true],
+  ship: ["Ship", MOVE, "M-10 1L-6 -5H6L10 1L6 6H-6z", true],
   tanker: ["Tanker", MOVE, "M0 -9C4 -3 7 0 7 3.5a7 7 0 0 1 -14 0C-7 0 -4 -3 0 -9z", true],
   fleet: ["Fleet", MIL, "M0 -9L8 7L0 3L-8 7z", true],
   garrison: ["Garrison", MIL, "M0 -9L8 -6V1C8 5 4 8 0 9C-4 8 -8 5 -8 1V-6z", true],
@@ -30,6 +31,9 @@ export const KINDS = {
 const DEFAULT = ["Report", WORD, "M0 -5a5 5 0 1 0 0.1 0", true];
 export const kindOf = (k) => KINDS[k] || DEFAULT;
 export const kindLabel = (k) => (KINDS[k] ? KINDS[k][0] : String(k || "Report").replace(/^./, (c) => c.toUpperCase()));
+// Ship intel (marker.ship = {name, class, owner}, from intel fields only): card rows and a short tag.
+// The "Ship" row is left out when the card's title already is the ship's name.
+export const shipRows = (m) => (m && m.ship && m.ship.name ? [String(m.label || "").includes(m.ship.name) ? null : ["Ship", m.ship.name], m.ship.class ? ["Class", m.ship.class] : null, m.ship.owner ? ["Owner", m.ship.owner] : null] : []);
 
 export function glyph(g, kind, px, color) {
   const [, col, d, filled] = kindOf(kind);
