@@ -30,6 +30,10 @@ export function sameSubject(a, b) {
   const ka = String(a.kind || ""), kb = String(b.kind || "");
   if (ka !== kb && !GENERIC.has(ka) && !GENERIC.has(kb)) return false;
   if (a.ship?.name && b.ship?.name && a.ship.name !== b.ship.name) return false;
+  // Separate news, rumours and incidents about a broad subject ("Mars", a colony) are different events:
+  // only merge them when the report itself is the same.
+  const EVENTY = new Set(["news", "rumour", "incident"]);
+  if ((EVENTY.has(ka) || EVENTY.has(kb)) && normAbout(a.text) !== normAbout(b.text)) return false;
   return true;
 }
 const day = (t) => String(t || "").slice(0, 10);
@@ -162,7 +166,7 @@ export function createIntel({ store, places = [] }) {
         let pos = m?.pos || (m && num(m.lon) && num(m.lat) ? { lon: m.lon, lat: m.lat } : null);
         if (!pos && view === "ground" && !m?.body && !m?.route && mapKind) {
           const c = coordsFor(i.where);
-          if (c && !(here && c.lon === here.lon && c.lat === here.lat && i.source !== "seen")) pos = c;
+          if (c) pos = c; // clustering keeps several items at one place readable
         }
         const sys = view === "system" && m && (m.body || (m.route && m.route.from && m.route.to));
         if (!pos && !sys) return null;
