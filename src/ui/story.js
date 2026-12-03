@@ -42,7 +42,7 @@ export function storyTab(app) {
         !s.log.length && !busy ? h("div.empty", null, h("p", null, ctx.sample.available ? "Your circle is drawn up. The opening scene hasn't been written yet." : "Your character and circle are ready. The opening scene needs the storyteller."),
           openingNeeded ? h("button.btn.go", { type: "button", on: { click: () => app.opening() } }, "Write the opening") : null) : null,
         feed,
-        ended ? h("div.notice.dead", null, h("strong", null, "Your story ends here."), ` ${s.meta.deathCause ? "Cause: " + s.meta.deathCause + ". " : ""}Succession to an heir arrives in a later version. You can start a new life or load a save.`, h("div.row", null, h("button.btn.go", { type: "button", on: { click: () => app.newLife() } }, "New life"))) : null,
+        ended && ctx.life ? ctx.life.endedNotice() : ended ? h("div.notice.dead", null, h("strong", null, "Your story ends here."), ` ${s.meta.deathCause ? "Cause: " + s.meta.deathCause + ". " : ""}Succession to an heir arrives in a later version. You can start a new life or load a save.`, h("div.row", null, h("button.btn.go", { type: "button", on: { click: () => app.newLife() } }, "New life"))) : null,
         app.lastError ? h("div.notice.err", { role: "alert" }, app.lastError, " ", app.retry ? h("button.linkish", { type: "button", on: { click: () => app.retry() } }, "Try again") : null) : null,
         s.log.length && s.player.alive ? h("div.choices", { role: "group", "aria-label": "Suggested actions" }, choices) : null,
         s.log.length && s.player.alive ? h("div.composer", null, input, h("button.btn.go.send", { type: "button", disabled: busy || !ctx.sample.available, on: { click: send } }, "Send")) : null,

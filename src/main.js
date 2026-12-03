@@ -16,6 +16,7 @@ import { characterTab } from "./ui/character.js";
 import { peopleTab } from "./ui/people.js";
 import { journalTab } from "./ui/journal.js";
 import { savesTab } from "./ui/saves.js";
+import { installLife } from "./life/index.js";
 
 export const VERSION = "phase-1";
 
@@ -78,6 +79,6 @@ async function boot() {
   app.showTitle();
 }
 // Phase installers: each is (ctx) => void|Promise. Phases 2-4 append to this list in main.js.
-const PHASES = [];
+const PHASES = [installLife];
 
 boot().catch((e) => { console.error(e); const r = document.getElementById("app"); if (r) r.textContent = "Something went wrong while starting the game. Reload the page."; });
