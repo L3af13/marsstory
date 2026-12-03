@@ -36,7 +36,8 @@ for (let i = 0; i < 200; i++) {
 }
 ok(validateDraft({ name: "A", gender: "Man", born: "Mars", age: 15, background: "debtworker", homeColony: "Bustani", job: "ice", traits: ["Brave", "Calm", "Just"], complication: "dose" }).who, "Mars-born at Bustani refused");
 ok(validateDraft({ name: "A", gender: "Man", born: "Earth", age: 30, background: "qilian", homeColony: "Bountiful", job: "ice", traits: ["Brave", "Craven", "Just"], complication: "dose" }).traits, "opposite traits refused");
-ok(nextWindow("2110-03-01").opens === "2110-03-09" && nextSilence("2110-03-01").starts.startsWith("2111"), "calendar");
+// calendar is computed from orbits since Phase 3 (see test_orbits.mjs for the astronomy)
+ok(nextWindow("2110-03-01").opens <= "2110-03-01" && nextWindow("2110-03-01").closes >= "2110-03-01" && nextSilence("2110-03-01").starts.startsWith("2111"), "calendar");
 ok(addElapsed("2110-03-01T08:00Z", { days: 30 }) === "2110-03-31T08:00Z", "addElapsed");
 ok(monthsCrossed("2110-03-20T08:00Z", "2110-06-02T08:00Z").join() === "2110-04,2110-05,2110-06", "monthsCrossed");
 // save split/join with a large log

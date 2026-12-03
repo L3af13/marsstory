@@ -66,7 +66,20 @@ export function install(ctx) {
     return n;
   }
 
-  ctx.hooks.on("game:started", () => seedNow(ctx.rng.int(1, 2147483646)));
+  ctx.hooks.on("game:started", () => { seedNow(ctx.rng.int(1, 2147483646)); knownAtStart(); });
+  // Common knowledge on day one: everyone on Mars knows when the next convoy is due.
+  function knownAtStart() {
+    const s = ctx.state; if (!s || !s.world) return;
+    const t = String(s.time).slice(0, 10);
+    for (const e of Object.values(s.world.entities || {})) {
+      if (e.kind !== "convoy" || !e.route || e.route.arrive < t) continue;
+      const moving = e.route.depart <= t;
+      ctx.intel.add({ about: "Frontier Lines convoy", kind: "convoy", source: "news", reliability: 0.85, asOf: moving ? e.route.depart : t, where: moving ? "In transit to Mars" : "Luna",
+        text: moving ? `The Frontier Lines convoy left lunar orbit on ${e.route.depart}. Frontier day, when it reaches Phobos, is expected about ${e.route.arrive}.` : `The next Frontier Lines convoy is loading at Luna; it should leave about ${e.route.depart} and reach Phobos about ${e.route.arrive}.`,
+        marker: { view: "system", route: { from: "Luna", to: "Phobos", depart: e.route.depart, arrive: e.route.arrive } } });
+      break;
+    }
+  }
   ctx.hooks.on("save:loaded", () => { if (!seeded(ctx.state?.world)) seedNow(hashStr(ctx.state?.id || "game")); deliver(); });
   ctx.hooks.on("time:advanced", async ({ months } = {}) => {
     blocked = false;

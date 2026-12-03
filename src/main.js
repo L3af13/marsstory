@@ -17,9 +17,10 @@ import { peopleTab } from "./ui/people.js";
 import { journalTab } from "./ui/journal.js";
 import { savesTab } from "./ui/saves.js";
 import { install as installWorld } from "./world/index.js"; // Phase 2
+import { install as installMaps } from "./maps/index.js"; // Phase 3
 import { installLife } from "./life/index.js"; // Phase 4
 
-export const VERSION = "phase-1";
+export const VERSION = "0.4.0";
 
 async function use(name, ms = 12000) {
   if (!window.claude || typeof window.claude.use !== "function") return null;
@@ -82,6 +83,7 @@ async function boot() {
 // Phase installers: each is (ctx) => void|Promise. Phases 2-4 append to this list in main.js.
 const PHASES = [
   installWorld, // Phase 2: a living world
+  installMaps, // Phase 3: the maps
   installLife, // Phase 4: life, succession and the Forge
 ];
 

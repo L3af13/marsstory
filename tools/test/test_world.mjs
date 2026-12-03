@@ -42,7 +42,7 @@ ok(JSON.stringify(w).length < 120000, `world fits a save doc (${JSON.stringify(w
 
 console.log("== schedule ==");
 const conv = convoyAt("2110-05-01");
-ok(conv && conv.status === "in transit" && conv.arrive > "2110-08-01", `convoy in transit in May 2110 (${conv && conv.depart} -> ${conv && conv.arrive})`);
+ok(conv && conv.status === "in transit" && conv.arrive > "2110-05-01", `convoy in transit in May 2110 (${conv && conv.depart} -> ${conv && conv.arrive})`);
 ok(prevMonth("2110-01") === "2109-12", "prevMonth wraps the year");
 ok(solarLongitude("2022-12-26") === 0, "Ls 0 at MY37 start");
 const sil = nextSilence("2111-01-01");

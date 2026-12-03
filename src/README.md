@@ -56,3 +56,23 @@ A phase is an installer `(ctx) => void | Promise<void>`. Add it to the `PHASES` 
 - All model and save text goes in with `textContent` / `h()` children / `esc()`. `h()` never parses markup.
 - Hidden state lives in `state.world` (schema v1 placeholders exist: `pressures`, `colonies`, `powers`, `clocks`, `entities`, `events`).
 - New people go through `rules/forge.js` (`skeleton()`), then the storyteller's text is merged in; names must not collide (`env.people` + `names.uniqueName`).
+
+## Phase 3: maps (`src/maps/`)
+
+| File | What |
+| --- | --- |
+| `index.js` | installer: tabs `map` ("Mars", order 50) and `system` ("System", order 55); sets `ctx.maps = {orbits, preload}` |
+| `orbits.js` | pure orbital maths (JPL mean elements, J2000): `positions(date)`, `bodyAt`, `phaseAngle`, `elongation`, `earthMarsDistance(date)` → `{au, km, lightMin, lightSec}`, `nextTransferWindow(date)` / `nextReturnWindow(date)` → `{opens, optimum, closes, arrive, transitDays, open}`, `isSilence(date)`, `nextSilence(date)` → `{starts, ends, conjunction, days, now}`, `nextOpposition`, `oppositions(from, n)`, `conjunctions(from, n)`, `orbitPath` |
+| `ground.js` | the survey chart: atlas (from `dist/data/atlas.json` + `dist/mars.jpg`), intel markers, player position, district/settlement cards, layers |
+| `system.js` | the heliocentric plot, Mars and Earth–Luna close-ups, route arcs, display-only time scrubber |
+| `marks.js` | marker glyphs and colours per intel kind, age/source/reliability wording |
+
+`rules/calendar.js` keeps its Phase 1 API (`nextWindow`, `nextSilence`, `inSilence`, `inWindow`, `CALENDAR`) and now computes from `orbits.js`; it adds `nextReturnWindow`, `earthMarsDistance`, `lightLagMinutes`, `nextOpposition`.
+
+Intel markers (Phase 2 writes these in `intel.add({..., marker})`):
+- ground: `{view: "ground", lon: 0-360 E, lat, radiusKm?}`; or no marker and a `where` naming a canon place.
+- system: `{view: "system", body?: "Earth"|"Luna"|"Mars"|"Phobos"|"Deimos"|"Ceres"|"Vesta"|"Scar", route?: {from, to, depart: "YYYY-MM-DD", arrive: "YYYY-MM-DD"}}`.
+- `kind` picks the icon: fleet, convoy, garrison, band, crawlerFleet, roadTrain, storm, incident, station, tanker, news, rumour, person, colony (anything else gets a plain dot).
+- `source` picks the style: seen → solid, report/news → point with date, told/rumour/undercurrent → fuzzy (a translucent area of `radiusKm`, or a size from reliability). Markers fade with age.
+
+The maps never read `state.world`; `tools/build.js` strips the colony stats `places.json` keeps hidden from the atlas it ships.

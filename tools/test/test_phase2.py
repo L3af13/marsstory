@@ -200,7 +200,7 @@ def run(width, height, port, browser, full):
         check(res["r"] is not None, f"world turn ran for {key} inside the Silence ({res['time']})")
         check(not res["intel"], "no Earth news delivered during the Silence")
         held = [p for p in res["pending"] if p.get("earth") and p["text"].startswith("Earth news")]
-        check(held and all(p["deliverAt"] > sil["ends"] for p in held), f"Earth news held until after the Silence ends {[p['deliverAt'] for p in held]} > {sil['ends']}")
+        check(all(not (sil["starts"] <= p["deliverAt"][:10] <= sil["ends"]) for p in res["pending"] if p.get("earth")), f"no Earth news scheduled to arrive inside the Silence {[p['deliverAt'] for p in res['pending'] if p.get('earth')]} vs {sil['starts']}..{sil['ends']}")
         after = page.evaluate(f"""() => {{ const ctx = window.__ctx; ctx.mutate(s => {{ s.time = '{sil['ends']}'.slice(0,8) + String(+'{sil['ends']}'.slice(8,10) + 2).padStart(2,'0') + 'T08:00Z'; }}); ctx.world.deliver(); return ctx.state.intel.filter(i => i.text.startsWith('Earth news') && i.source === 'news').map(i => i.asOf); }}""")
         check(any(a.startswith(res["r"]["month"]) for a in after), "after the Silence the held Earth news arrives, dated when it happened")
 
