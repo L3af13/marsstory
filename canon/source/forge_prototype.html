@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mars character forge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a frontier registry office: plain, working, a little worn.
+   IDEA: a colony personnel file: each character is a dossier card stamped into canon.
+   PICTURE: the forge itself; the cards are the picture.
+   COLOUR and TYPE: Mars rust dark ground, bone ink, one hot orange accent; Barlow Condensed titles, Barlow body.
+   LAYOUT: form column left, dossiers right; kept roster below; stacks under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f4ece6,#16110f);--panel:light-dark(#fffaf6,#211915);--line:light-dark(#e2d3c8,#3a2b24);--ink:light-dark(#2a1a12,#f3e9e2);--mute:light-dark(#7a5e50,#b9a89d);--acc:light-dark(#c2410c,#ff8a4c);--chip:light-dark(#f1e0d4,#2e221c);--bar:light-dark(#e7d6ca,#33261f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:26px}h3{font-size:22px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1400px;margin:0 auto}
+header p{color:var(--mute);margin:6px 0 0;max-width:70ch}
+.wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:900px){form{position:static;max-height:none}}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+select,input,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-size:17px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:wait}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.status{font-size:14px;color:var(--mute);min-height:22px}
+.status.err{color:#e5484d}
+.cards{display:grid;gap:18px}
+.group{border:1px dashed var(--line);border-radius:14px;padding:12px;display:grid;gap:12px}
+.group>h3{padding:4px 6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.card.kept{border-color:var(--acc)}
+.top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;background:var(--chip);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.t{background:transparent;border:1px solid var(--acc);color:var(--acc)}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.f{margin:0 0 10px}.f b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.f div{white-space:pre-wrap}
+[contenteditable=true]{background:var(--bg);border-radius:6px;padding:4px 6px;outline:1px dashed var(--line)}
+.sk{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:14px;margin-bottom:5px}
+.sk i{display:block;height:8px;border-radius:4px;background:var(--bar);overflow:hidden}.sk i span{display:block;height:100%;background:var(--acc)}
+.sk em{font-style:normal;text-align:right;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:28px;color:var(--mute);text-align:center}
+.rost{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:28px 0 14px}
+.ph{color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+  <h1>Character forge</h1>
+  <p>New people for Mars, about 2110. The rules keep each one in canon (names, ages, places, traits); the storyteller writes the person. Keep the ones you like, then ask Claude to sync them into the People sheet.</p>
+</header>
+<main class="band">
+<div class="wrap">
+<form id="f" autocomplete="off">
+  <div class="seg" role="group" aria-label="Generate">
+    <button type="button" id="mSingle" aria-pressed="true">Single</button>
+    <button type="button" id="mFamily" aria-pressed="false">Family</button>
+  </div>
+  <label id="cntL">How many<select id="cnt"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <label id="kidsL" hidden>Children<select id="kids"><option value="r">Random (1 to 3)</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  <label>Faction<select id="fac"></select></label>
+  <label>Role<select id="role"></select></label>
+  <label>Location<select id="loc"></select></label>
+  <div class="row2">
+    <label>Gender<select id="gen"><option value="">Any</option><option>Woman</option><option>Man</option></select></label>
+    <label>Born<select id="born"><option value="">Either</option><option>Earth</option><option>Mars</option></select></label>
+  </div>
+  <div class="row2">
+    <label>Age from<input id="amin" type="number" min="0" max="90" inputmode="numeric" placeholder="auto"></label>
+    <label>to<input id="amax" type="number" min="0" max="90" inputmode="numeric" placeholder="auto"></label>
+  </div>
+  <label>Tie to someone<select id="tie"></select></label>
+  <label id="relL" hidden>As their<select id="rel"></select></label>
+  <label>Idea (optional)<textarea id="idea" placeholder="e.g. a disgraced duelist looking for redemption"></textarea></label>
+  <button class="go" id="gen1" type="submit">Generate</button>
+  <p class="status" id="st" role="status" aria-live="polite"></p>
+  <p class="hint">Blank fields are chosen for you, within the rules.</p>
+</form>
+<section aria-labelledby="dh">
+  <h2 id="dh" style="margin-bottom:12px">Drafts</h2>
+  <div class="cards" id="drafts"><div class="empty">Set what you want on the left and press Generate. Everything is optional.</div></div>
+  <div class="rost"><h2 id="kh">Kept <span class="ph" id="kc"></span></h2>
+    <div class="acts"><select id="kf" aria-label="Filter kept by faction" style="width:auto"><option value="">All factions</option></select><button type="button" id="csv">Download CSV</button><button type="button" id="cpy">Copy CSV</button></div></div>
+  <p class="hint" id="kn">Kept characters are saved with this page. Ask Claude to "sync the characters" to add them to the People sheet and the bible.</p>
+  <div class="cards" id="kept" style="margin-top:12px"></div>
+</section>
+</div>
+</main>
+<script>
+{
+const PEOPLE=/*PEOPLE*/;
+const YEAR=2110;
+/* ---------- world data ---------- */
+const BLOCS={Accord:"Atlantic Accord",Compact:"Continental Compact",Federation:"European Federation",League:"Equatorial League",Concord:"Indian Ocean Concord"};
+// faction: [label, bloc/group, cultures, kind]  kind: state|company|house|consortium|free|saints|dust|none
+const FAC=[
+["Atlantic Accord (state)","Accord",["us"],"state"],["House Corvane","Accord",["us"],"house"],["Bastion Defense","Accord",["us"],"company"],["Frontier Lines","Accord",["us"],"company"],
+["Continental Compact (state)","Compact",["cn","cn","cn","ru"],"state"],["Qilian Construction Corps","Compact",["cn"],"company"],["Yutu Lunar Combine","Compact",["cn"],"company"],
+["European Federation (state)","Federation",["eu"],"state"],["Lisle & Vandermeer","Federation",["eu"],"house"],["Aster","Federation",["eu"],"company"],
+["Equatorial League (state)","League",["br","id","ke"],"state"],["Sol Nascente","League",["br","br","id","ke"],"company"],
+["Indian Ocean Concord (state)","Concord",["in","in","gu","ea"],"state"],["Khatri-Mansour","Concord",["in","gu"],"house"],["Varuna","Concord",["in","in","ea"],"company"],
+["Bustani consortium","Bustani",["br","in","eu","ke","id"],"consortium"],
+["Gaia's Gate","Free",["us","eu","br","ru","in","ke","cn","id"],"free"],["Noctis squatters","Free",["us","br","ru","ke","eu"],"free"],
+["Church of the New World Saints","Saints",["sa"],"saints"],
+["The Ash band","Dust",["us","br","ru","ke","eu"],"dust"],["The Kincaids","Dust",["us"],"dust"],["Lin's Crows","Dust",["cn","ru"],"dust"],["The Varga brothers","Dust",["br","us"],"dust"],["The Okoro family","Dust",["ke","ea"],"dust"],["The Cap Wolves","Dust",["ru","us","eu"],"dust"],
+["Unaligned","None",["us","eu","br","ru","in","ke","cn","id","gu","ea"],"none"]];
+const facBy=n=>FAC.find(f=>f[0]==n);
+const W={"Continental Compact (state)":8,"Qilian Construction Corps":14,"Yutu Lunar Combine":2,"House Corvane":14,"Atlantic Accord (state)":6,"Bastion Defense":4,"Frontier Lines":4,"European Federation (state)":4,"Lisle & Vandermeer":2,"Aster":3,"Equatorial League (state)":4,"Sol Nascente":8,"Indian Ocean Concord (state)":3,"Khatri-Mansour":5,"Varuna":2,"Bustani consortium":4,"Gaia's Gate":4,"Noctis squatters":2,"Church of the New World Saints":4,"Unaligned":5};
+const RW=list=>{const t=list.reduce((a,f)=>a+(W[f[0]]||1),0);let r=Math.random()*t;for(const f of list){r-=(W[f[0]]||1);if(r<=0)return f}return list[list.length-1]};
+const HOUSE_SUR={"House Corvane":["Corvane"],"Khatri-Mansour":["Khatri","Mansour","Khatri-Mansour"],"Lisle & Vandermeer":["Lisle","Vandermeer"]};
+// places: [name, founded (0 = n/a), allowed groups, kind]  kind: mars|earth|phobos|orbit|wild
+const PL=[
+["Zhurong Landing",2092,["Compact"],"mars"],["Utopia settlements",2093,["Compact"],"mars"],["Compact launch field",2101,["Compact"],"mars"],["Mie watch post",2104,["Compact"],"mars"],["Phlegra survey camp",2106,["Compact"],"mars"],
+["Corvane Arcadia",2093,["Accord"],"mars"],["Corvane prospect camp",2106,["Accord"],"mars"],["Accord state colony",2097,["Accord"],"mars"],["Bastion station",2103,["Accord","None"],"mars"],["Frontier Lines launch field",2100,["Accord","None","League","Concord","Federation"],"mars"],
+["Federation colony",2093,["Federation","None","League","Concord","Bustani"],"mars"],
+["Sol Nascente colony",2102,["League","Bustani"],"mars"],["Bustani",2109,["Bustani","League","Concord","Federation"],"mars"],["Concord lease",2105,["Concord"],"mars"],
+["Gaia's Gate",2099,["Free"],"mars"],["Noctis squatters",2101,["Free","Dust"],"mars"],["Bountiful",2103,["Saints"],"mars"],
+["Deuteronilus claim camps",2105,["None","Accord","Compact","Concord","League"],"mars"],["Medusae haven",2102,["Dust"],"mars"],
+["Daedalia Planum",0,["Dust"],"wild"],["Elysium and Cerberus Fossae",0,["Dust"],"wild"],["Amazonis",0,["Dust"],"wild"],["Margaritifer and Arabia Terra",0,["Dust"],"wild"],["Planum Australe",0,["Dust"],"wild"],
+["Phobos, Accord quarter",2096,["Accord"],"phobos"],["Phobos, Compact quarter",2096,["Compact"],"phobos"],["Phobos, neutral zone",2096,["Accord","Compact","Federation","League","Concord","None","Bustani"],"phobos"],
+["Orbit (escort fleets)",0,["Accord","Compact","None"],"orbit"],["Earth",0,["Accord","Compact","Federation","League","Concord","Saints","None","Bustani"],"earth"]];
+const DUST_HOME={"The Ash band":"Medusae haven","The Kincaids":"Daedalia Planum","Lin's Crows":"Elysium and Cerberus Fossae","The Varga brothers":"Amazonis","The Okoro family":"Margaritifer and Arabia Terra","The Cap Wolves":"Planum Australe"};
+const plBy=n=>PL.find(p=>p[0]==n);
+// roles: [id,label,ageMin,ageMax,kinds allowed (* any), skill focus, blade chance]
+const ROLES=[
+["house","House member or heir",14,75,["house"],"dip"],
+["official","Bloc official or aide",24,68,["state"],"dip"],
+["officer","Company officer or manager",26,66,["company","house","consortium","state"],"ste"],
+["champion","Champion or duelist",19,46,["state","company","house","consortium","free","dust","none"],"mar"],
+["soldier","Guard, soldier or marine",18,52,["state","company","house","consortium","free"],"mar"],
+["spy","Agent or spy",24,58,["state","company","house"],"int"],
+["crew","Crew boss",25,62,["company","house","consortium","free","saints","none"],"ste"],
+["worker","Debt-worker or laborer",16,62,["company","house","consortium","state","none"],"ste"],
+["engineer","Engineer or technician",21,68,["state","company","house","consortium","free","saints","none","dust"],"lea"],
+["medic","Medic or doctor",25,72,["state","company","house","consortium","free","saints","none"],"lea"],
+["pilot","Pilot or driver",19,56,["state","company","house","consortium","free","saints","none","dust"],"mar"],
+["dock","Phobos dockhand",18,56,["company","state","none"],"ste"],
+["salvager","Salvager or prospector",18,62,["free","none","company"],"ste"],
+["smuggler","Smuggler or fence",18,62,["free","none","dust"],"int"],
+["steward","Steward (faith in an untouched Mars)",20,78,["free","none","consortium","state"],"lea"],
+["saint","Member of the Saints",14,82,["saints"],"ste"],
+["elder","Elder (bishop, council, clan elder)",45,85,["saints","free","dust"],"dip"],
+["raider","Dustrider",15,62,["dust"],"mar"],
+["child","Child",2,13,["*"],"lea"]];
+const roleBy=id=>ROLES.find(r=>r[0]==id);
+const TRAITS=[["Brave","Craven"],["Calm","Wrathful"],["Content","Ambitious"],["Diligent","Lazy"],["Generous","Greedy"],["Gregarious","Shy"],["Honest","Deceitful"],["Humble","Arrogant"],["Just","Arbitrary"],["Patient","Impatient"],["Trusting","Paranoid"],["Zealous","Cynical"],["Compassionate","Callous"],["Forgiving","Vengeful"],["Cautious","Reckless"],["Stubborn","Fickle"]];
+const SOLO=["Cunning","Honorable","Disciplined","Charming","Shrewd","Scarred","Gifted","Restless","Proud","Loyal"];
+const RELS=["rival","ally","sworn enemy","creditor","debtor","retainer","patron","lover","friend","former comrade","sibling","child","cousin","spouse"];
+const BLADES=["short sword","sickle","knife","short sword and knife","grappling (Phobos style)"];
+/* ---------- names ---------- */
+const N={
+us:{f:"Avery Brooke Caroline Dana Elena Faith Grace Hannah Jordan Kayla Lauren Maya Nora Paige Quinn Rachel Sierra Tessa Vivian Willa Jasmine Rosa Imani".split(" "),m:"Aaron Blake Caleb Dante Ethan Felix Grant Hunter Isaac Jalen Kyle Logan Mason Nathan Owen Reid Silas Trent Wade Xavier Marcus Diego Andre".split(" "),s:"Adams Baker Brennan Carter Delgado Ellis Fischer Garrett Hayes Holloway Jensen Keller Lawson Maddox Navarro Okafor Pierce Quinlan Ramirez Sutton Thornton Vance Walsh Whitaker Young Castillo Booker".split(" ")},
+cn:{f:"Mei Lan Xiu Ying Hui Jing Na Qing Ruo Shu Wen Yan Zhen Fang Hong".split(" "),m:"Wei Jun Hao Lei Ming Bo Chen Gang Jian Kai Peng Qiang Tao Yong Zhi".split(" "),s:"Li Wang Zhang Liu Chen Yang Zhao Huang Zhou Wu Xu Sun Ma Hu Guo He Gao Lin Luo Zheng".split(" "),east:1},
+ru:{f:"Anna Daria Ekaterina Irina Ksenia Marina Natalia Olga Svetlana Tatiana Vera Yulia".split(" "),m:"Alexei Boris Dmitri Fyodor Igor Ivan Kirill Mikhail Nikolai Oleg Pavel Viktor Yuri".split(" "),s:"Volkov Petrov Sokolov Morozov Orlov Belov Kuznetsov Lebedev Popov Smirnov Zaitsev Fedorov".split(" "),fem:1},
+eu:{f:"Amélie Anouk Clara Elise Freja Greta Ines Johanna Lena Lucia Marta Nina Sofie Zofia Chiara Maud".split(" "),m:"Anders Bastien Casper Emil Florian Hugo Jonas Lars Luca Matteo Niels Pieter Rafael Stefan Tomasz Henrik".split(" "),s:"Albers Bertrand Costa Dubois Eriksen Falk Ferrara Haas Jansen Kowalski Laurent Moreau Nilsson Rossi Schmidt Vermeulen Weber Novak Lindqvist".split(" ")},
+br:{f:"Ana Beatriz Camila Daniela Fernanda Gabriela Isabela Juliana Larissa Luana Mariana Rafaela Thaís".split(" "),m:"Bruno Caio Diego Felipe Gustavo João Lucas Mateus Pedro Rafael Thiago Vinícius".split(" "),s:"Almeida Barbosa Carvalho Costa Ferreira Gomes Lima Martins Oliveira Pereira Ribeiro Santos Souza".split(" ")},
+id:{f:"Ayu Dewi Indah Kartika Lestari Putri Ratna Sari Wulan".split(" "),m:"Adi Agus Bayu Budi Dimas Eko Hendra Rizky Wahyu".split(" "),s:"Hartono Kusuma Nugroho Pratama Santoso Setiawan Siregar Wibowo Saputra".split(" ")},
+ke:{f:"Akinyi Amani Wanjiru Njeri Achieng Zawadi Nyokabi Wairimu Imani".split(" "),m:"Kamau Otieno Mwangi Kipchoge Odhiambo Baraka Juma Kibet Omondi".split(" "),s:"Kamau Otieno Mwangi Ochieng Wanjala Kiprono Njoroge Mutua Onyango".split(" ")},
+in:{f:"Aditi Ananya Deepa Ishita Kavya Meera Nandini Priya Riya Sana Tara Vidya".split(" "),m:"Aarav Arjun Dev Karan Kunal Nikhil Rahul Rohan Sameer Vikram Yash Anil".split(" "),s:"Bhatt Desai Iyer Kapoor Khanna Menon Nair Patel Rao Reddy Sharma Singh Verma".split(" ")},
+gu:{f:"Aisha Fatima Hessa Layla Maryam Noura Reem Salma Yasmin".split(" "),m:"Ahmed Faisal Hamad Khalid Omar Rashid Saif Tariq Yusuf".split(" "),s:"Al-Mansoori Al-Hashimi Al-Qasimi Al-Suwaidi Haddad Nasser Saleh Al-Amri".split(" ")},
+ea:{f:"Amina Hodan Makeda Saida Tigist Zahra Halima Nasra".split(" "),m:"Abdi Bekele Dawit Hassan Juma Musa Tesfaye Yonas".split(" "),s:"Abdi Bekele Haile Mohamed Tadesse Warsame Mengistu Ali".split(" ")},
+sa:{f:"Abigail Eliza Hannah Leah Lydia Martha Miriam Naomi Ruth Sarah Clara Emma".split(" "),m:"Abel Benjamin Caleb Daniel Eli Gideon Isaac Jacob Levi Nathan Samuel Thomas".split(" "),s:"Ashby Brandt Calloway Dunmore Fairweather Greer Harlan Kimball Merrill Stoddard Talmadge Winslow".split(" ")}};
+const MARS_GIVEN={f:"Ares Rhea Cyd Vale Elysia Tharsa Juno Sol Ione Hesper".split(" "),m:"Ares Cyd Vale Tharsis Orion Sol Kepler Deimos Hesper Arden".split(" ")};
+const HANDLES="Grit Dusty Kestrel Rook Hollowjack Cinder Sickle Ghost Patch Rust Talon Static Vane Spur Flint Burr".split(" ");
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const allNames=()=>new Set([...PEOPLE.map(p=>p.name),...kept.map(k=>k.name)]);
+let mode="single",kept=[],drafts=[],db=null,sample=null,dl=null,busy=false;
+/* ---------- form setup ---------- */
+function opts(sel,list,blank){sel.innerHTML=(blank?`<option value="">${esc(blank)}</option>`:"")+list.map(x=>Array.isArray(x)?`<option value="${esc(x[0])}">${esc(x[1])}</option>`:`<option>${esc(x)}</option>`).join("")}
+function grouped(){const g={};for(const f of FAC){const k=f[1]=="Dust"?"Dustriders":f[1]=="Free"?"Independents":f[1]=="Saints"||f[1]=="None"||f[1]=="Bustani"?"Other":BLOCS[f[1]];(g[k]=g[k]||[]).push(f[0])}
+  $("fac").innerHTML='<option value="">Any faction</option>'+Object.entries(g).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(x=>`<option>${esc(x)}</option>`).join("")}</optgroup>`).join("")}
+function roleList(){const f=facBy($("fac").value);const cur=$("role").value;const ok=ROLES.filter(r=>!f||r[4].includes("*")||r[4].includes(f[3]));opts($("role"),ok.map(r=>[r[0],r[1]]),"Any role");if(ok.some(r=>r[0]==cur))$("role").value=cur}
+function placesFor(f){if(!f)return PL;if(f[1]=="Dust")return PL.filter(p=>p[0]==DUST_HOME[f[0]]||p[0]=="Medusae haven"||(f[0]=="The Okoro family"&&p[0]=="Noctis squatters"));if(f[0]=="Bastion Defense")return PL.filter(p=>p[2].includes("Accord")&&p[0]!="Accord state colony");return PL.filter(p=>p[2].includes(f[1]))}
+function locList(){const f=facBy($("fac").value);const cur=$("loc").value;const ok=placesFor(f);opts($("loc"),ok.map(p=>p[0]),"Any fitting place");if(ok.some(p=>p[0]==cur))$("loc").value=cur}
+function tieList(){const all=[...PEOPLE.map(p=>p.name),...kept.map(k=>k.name)];opts($("tie"),all.sort(),"No one in particular");$("relL").hidden=!$("tie").value}
+grouped();roleList();locList();tieList();opts($("rel"),RELS);
+$("fac").onchange=()=>{roleList();locList()};
+$("tie").onchange=()=>{$("relL").hidden=!$("tie").value};
+function setMode(m){mode=m;$("mSingle").setAttribute("aria-pressed",m=="single");$("mFamily").setAttribute("aria-pressed",m=="family");$("cntL").hidden=m=="family";$("kidsL").hidden=m!="family"}
+$("mSingle").onclick=()=>setMode("single");$("mFamily").onclick=()=>setMode("family");
+/* ---------- rules engine ---------- */
+function person(name){return PEOPLE.find(p=>p.name==name)||kept.find(k=>k.name==name)}
+function cultureOf(f){return R(f[2])}
+function pickName(cult,g,born,f,surname){const pool=N[cult]||N.us;const fem=g=="Woman";let given=R(fem?pool.f:pool.m);
+  if(born=="Mars"&&Math.random()<.25)given=R(fem?MARS_GIVEN.f:MARS_GIVEN.m);
+  let sur=surname||R(pool.s);if(pool.fem&&fem&&!surname&&!/a$/.test(sur))sur+="a";if(pool.fem&&fem&&surname&&!/a$/.test(surname))sur=surname+"a";
+  let name=pool.east?`${sur} ${given}`:`${given} ${sur}`;
+  if(f&&f[1]=="Dust"&&Math.random()<.5)name+=` "${R(HANDLES)}"`;
+  return name}
+const batch=new Set();
+function uniqueName(fn){const used=allNames();let n=fn();for(let i=0;i<30&&(used.has(n)||batch.has(n)||[...batch].some(b=>b.split(' ')[0]==n.split(' ')[0]&&b.split(' ').slice(-1)[0]==n.split(' ').slice(-1)[0]));i++)n=fn();batch.add(n);return n}
+function traits(f,role){const out=[];const pairs=[...TRAITS].sort(()=>Math.random()-.5);
+  if(f&&f[3]=="saints")out.push(Math.random()<.6?"Zealous":"Compassionate");
+  if(role&&role[0]=="champion")out.push(R(["Brave","Honorable","Disciplined"]));
+  if(role&&role[0]=="spy")out.push(R(["Cunning","Deceitful","Paranoid"]));
+  for(const p of pairs){if(out.length>=3)break;const t=R(p);if(out.some(o=>p.includes(o)))continue;if(f&&f[3]=="saints"&&t=="Cynical")continue;out.push(t)}
+  if(Math.random()<.35)out[2]=R(SOLO.filter(s=>!out.includes(s)));
+  return [...new Set(out)].slice(0,3)}
+function skills(role,age){const focus=role?role[5]:R(["dip","mar","ste","int","lea"]);const cap=age<14?4:age<18?9:age<24?14:20;
+  const s={Diplomacy:ri(2,9),Martial:ri(2,9),Stewardship:ri(2,9),Intrigue:ri(2,9),Learning:ri(2,9)};
+  const key={dip:"Diplomacy",mar:"Martial",ste:"Stewardship",int:"Intrigue",lea:"Learning"}[focus];s[key]+=ri(5,10);
+  for(const k in s)s[k]=Math.max(0,Math.min(cap,s[k]));
+  let blade=ri(1,8);if(role&&["champion","soldier","raider"].includes(role[0]))blade+=ri(6,11);else if(role&&role[0]=="house")blade+=ri(2,7);
+  blade=Math.max(0,Math.min(cap,blade));
+  return {s,blade}}
+function bladeStyle(role,f,loc,blade){if(f&&f[3]=="saints")return blade>6?"knife (for work; Saints decline duels)":"none";if(blade<4)return "none to speak of";if(loc&&loc[3]=="phobos")return "grappling (Phobos style)";if(role&&role[0]=="raider")return R(["sickle","knife","short sword and knife"]);return R(BLADES.slice(0,4))}
+function maxMarsAge(loc){if(!loc||loc[3]=="earth"||loc[3]=="orbit")return -1;const yr=loc[1]||2097;return Math.max(0,Math.min(18,YEAR-yr))}
+function chooseFaction(){if($("fac").value)return facBy($("fac").value);const tie=$("tie").value&&person($("tie").value);
+  if(tie&&["sibling","child","cousin","spouse","retainer"].includes($("rel").value)){const f=FAC.find(x=>x[0]==tie.faction)||FAC.find(x=>tie.faction&&tie.faction.includes(x[0].split(" (")[0]));if(f)return f}
+  const role=roleBy($("role").value);const ok=FAC.filter(f=>!role||role[4].includes("*")||role[4].includes(f[3]));return RW(ok)}
+function chooseRole(f){if($("role").value)return roleBy($("role").value);const ok=ROLES.filter(r=>r[0]!="child"&&(r[4].includes("*")||r[4].includes(f[3])));return R(ok)}
+function chooseLoc(f,role,born){if($("loc").value)return plBy($("loc").value);let ok=placesFor(f);
+  if(role&&role[0]=="dock")ok=ok.filter(p=>p[3]=="phobos");else ok=ok.filter(p=>p[3]!="phobos"||Math.random()<.15);
+  if(born=="Mars")ok=ok.filter(p=>maxMarsAge(p)>0);
+  if(role&&role[0]!="official"&&role[0]!="house")ok=ok.filter(p=>p[3]!="earth"||Math.random()<.1);
+  return R(ok.length?ok:placesFor(f))}
+function ageRange(role,born,loc,tie,rel){let lo=role?role[2]:16,hi=role?role[3]:70;
+  const amin=+$("amin").value,amax=+$("amax").value;if($("amin").value!=="")lo=Math.max(lo,amin);if($("amax").value!=="")hi=Math.min(hi,amax);
+  if(tie&&tie.age){if(rel=="child"){hi=Math.min(hi,tie.age-17);lo=Math.min(lo,hi)}if(rel=="sibling"){lo=Math.max(lo,tie.age-12);hi=Math.min(hi,tie.age+12)}if(rel=="spouse"){lo=Math.max(lo,tie.age-10);hi=Math.min(hi,tie.age+10)}}
+  if(born=="Mars"){hi=Math.min(hi,maxMarsAge(loc))}
+  if(hi<lo){if(born=="Mars")lo=Math.max(0,Math.min(lo,hi));else hi=lo}
+  return [Math.max(0,lo),Math.max(0,hi)]}
+function skeleton(o={}){const issues=[];
+  const tie=o.tie!==undefined?o.tie:($("tie").value?person($("tie").value):null);const rel=o.rel||($("tie").value?$("rel").value:"");
+  const f=o.f||chooseFaction();let role=o.role||chooseRole(f);
+  let born=o.born||$("born").value||"";
+  let loc=o.loc||chooseLoc(f,role,born);
+  if(!born){const m=maxMarsAge(loc);born=(m>=role[2]&&Math.random()<(role[0]=="child"?.9:.25))?"Mars":"Earth";if(role[0]=="child"&&m>=2)born="Mars"}
+  if(born=="Mars"&&maxMarsAge(loc)<0){issues.push("Mars-born can't live on Earth or in orbit here; placed on Mars instead");loc=R(placesFor(f).filter(p=>maxMarsAge(p)>0))||plBy("Utopia settlements")}
+  if(born=="Mars"&&role[3]<0){}
+  let [lo,hi]=o.ages||ageRange(role,born,loc,tie,rel);
+  if(born=="Mars"&&lo>maxMarsAge(loc)){issues.push(`Mars-born at ${loc[0]} can be at most ${maxMarsAge(loc)}; made Earth-born instead`);born="Earth";[lo,hi]=ageRange(role,"Earth",loc,tie,rel)}
+  const age=o.age!==undefined?o.age:ri(lo,Math.max(lo,hi));
+  if(born=="Mars"&&age>=14&&role[0]=="child")role=roleBy("worker");
+  if(age<14&&role[0]!="child")role=roleBy("child");
+  const g=o.gender||$("gen").value||R(["Woman","Man"]);
+  const cult=o.cult||cultureOf(f);
+  const famSur=o.surname||(tie&&["sibling","child","cousin"].includes(rel)?surnameOf(tie.name):"")||(role[0]=="house"&&HOUSE_SUR[f[0]]?R(HOUSE_SUR[f[0]]):"");
+  const name=o.name||uniqueName(()=>pickName(cult,g,born,f,famSur));
+  const tr=traits(f,role);const sk=skills(role,age);
+  return {key:uid(),name,gender:g,age,born,faction:f[0],bloc:BLOCS[f[1]]||f[1],role:role[1],location:loc[0],traits:tr,skills:sk.s,blade:sk.blade,bladeStyle:bladeStyle(role,f,loc,sk.blade),
+    tie:tie?{person:tie.name,as:rel}:null,family:o.family||null,issues}}
+function surnameOf(n){const clean=n.replace(/\s*"[^"]*"/,"").replace(/,.*$/,"").trim().split(" ");if(/^(Li|Wang|Zhang|Liu|Chen|Yang|Zhao|Huang|Zhou|Wu|Xu|Sun|Ma|Hu|Guo|He|Gao|Lin|Luo|Zheng|Wei)$/.test(clean[0])&&clean.length==2)return clean[0];return clean[clean.length-1].replace(/-.*/,m=>m)}
+function family(){let head=skeleton();for(let t=0;t<8&&(head.location.startsWith("Orbit")||head.role=="Phobos dockhand");t++){batch.clear();head=skeleton()}const f=facBy(head.faction);const loc=plBy(head.location);const famId=uid();head.family={id:famId,rel:"head"};
+  if(head.age<24){head.age=ri(28,46)}
+  const sur=surnameOf(head.name);const out=[head];
+  const sg=head.gender=="Woman"?"Man":"Woman";const sAge=Math.max(20,head.age+ri(-8,8));
+  const hc=N[cultureOf(f)];const sCult=Math.random()<.75&&!(hc&&hc.east&&/^\S+ \S+$/.test(head.name)&&N.cn.s.includes(head.name.split(' ')[0]))?null:cultureOf(f);
+  const spouse=skeleton({f,role:head.role==roleBy("house")[1]?roleBy("house"):(R(ROLES.filter(r=>r[0]!="child"&&r[0]!="house"&&r[2]<=sAge&&r[4].includes(f[3])))||roleBy("worker")),loc,born:"Earth",age:sAge,gender:sg,tie:null,rel:"",cult:sCult||undefined,surname:sCult?undefined:sur,family:{id:famId,rel:"spouse"}});
+  if(!sCult&&N[cultureOf(f)]&&N[cultureOf(f)].east){}
+  out.push(spouse);
+  const n=$("kids").value=="r"?ri(1,3):+$("kids").value;const arrive=loc[3]=="mars"||loc[3]=="phobos"?Math.max(loc[1]||2097,YEAR-ri(3,16)):null;
+  const minP=Math.min(head.age,sAge);const kLo=Math.max(0,minP-44),kHi=Math.min(minP-18,30);
+  for(let i=0;i<n;i++){if(kHi<kLo)break;const age=ri(kLo,kHi);const mars=arrive&&age<=YEAR-arrive;
+    const isHouse=head.role==roleBy("house")[1];const cand=ROLES.filter(r=>r[0]!="child"&&r[2]<=age&&r[4].includes(f[3])&&(isHouse||r[0]!="house"));const role=age<14?roleBy("child"):(isHouse&&Math.random()<.6?roleBy("house"):(cand.length?R(cand):roleBy("worker")));
+    out.push(skeleton({f,role,loc,born:mars?"Mars":"Earth",age,tie:null,rel:"",surname:sur,family:{id:famId,rel:age<18?"child":"adult child"}}))}
+  return out}
+/* ---------- storyteller ---------- */
+const CANON=`Setting: Mars about ${YEAR}, "the Settling": 15-20 years after the first landings; the Rush (2097-2108) land grab is over and lines are hardening. Hard sci-fi with some leniency: fusion ships take months between Earth and Mars; messages are delayed; the Silence (solar conjunction) cuts contact.
+Five Earth blocs run a cold war through companies: Atlantic Accord (America-centered, company-run), Continental Compact (China, Russia junior partner, planned), European Federation (technocratic, bankers and arbiters), Equatorial League (Brazil, Indonesia, Kenya; latecomers, proud, poor), Indian Ocean Concord (India, Gulf money, East Africa; builders).
+Mars is the fuel station: deuterium from ice, lifted to Phobos. Money is the "mark", backed by deuterium on Phobos (slang "heavies"); company scrip keeps debt-workers bound.
+Blades dominate; firearms are rare (ammunition scarce, decompression fears since the Shackleton incident). Short swords, sickles and knives; Phobos fighters grapple in near-zero gravity.
+Elites live by honor: duels are declared and witnessed, the challenger sets the terms (death, first blood or yield), champions allowed, guns void a duel. The Air Rule: never attack a colony's shared life support.
+Mars-born are 18 or younger, tall, light-boned, can't go to Earth, loyal to colony over bloc; Earth-born call them "Dustborn", they call Earth-born "Earthers".
+Factions on Mars: Compact's Utopia settlements and Zhurong Landing (Qilian Corps soldier-builders); House Corvane's Arcadia (Accord, Bastion security, debt-workers); Accord state colony at Chryse; Federation colony at Jezero (neutral arbitration, Lisle & Vandermeer bank); Sol Nascente colony (League); Bustani domed valley under construction (consortium); Concord lease in Hellas (Khatri-Mansour); Gaia's Gate (free colony in lava tubes, open assembly); Bountiful (Church of the New World Saints, a Latter-day Saint offshoot that sees Mars as the new Zion; cooperative, refuses duels; treat their faith respectfully); Noctis squatters; dustrider bands (raiders, mostly keep the Air Rule). Stewards are a loose faith that wants Mars left untouched.`;
+function peopleDigest(){return PEOPLE.map(p=>`${p.name} (${p.age??"?"}, ${p.faction}; ${p.role}; ${p.location})`).join("\n")+(kept.length?"\n"+kept.map(k=>`${k.name} (${k.age}, ${k.faction}; ${k.role}; ${k.location})`).join("\n"):"")}
+function promptFor(sk,idea){return `You are the storyteller for a hard sci-fi Mars story game. Write the people below so they fit this canon exactly.
+
+CANON
+${CANON}
+
+EXISTING PEOPLE (the only names you may use for ties outside this batch)
+${peopleDigest()}
+
+SKELETONS (fixed by the rules; do not change name, gender, age, born, faction, role, location or traits)
+${JSON.stringify(sk.map(s=>({key:s.key,name:s.name,gender:s.gender,age:s.age,born:s.born,faction:s.faction,role:s.role,location:s.location,traits:s.traits,blade_skill_0_20:s.blade,blade_style:s.bladeStyle,tie:s.tie,family:s.family})),null,1)}
+${sk.some(s=>s.family)?"\nThese skeletons are one family (same family id). Make their histories agree with each other.":""}
+${idea?`\nTHE PLAYER'S IDEA: ${idea}`:""}
+
+RULES
+- Age, place and origin must make sense: a Mars-born person was born on Mars in or after their settlement's founding; an Earth-born adult came to Mars at some point.
+- Saints do not duel. Dustriders hold no bloc posts. Firearms are rare and remarkable.
+- Each person gets one or two hooks to people in EXISTING PEOPLE or in this batch, using exact names. If a skeleton has a tie, its first hook must be that tie.
+- Concise and concrete. No purple prose. Each text field 1-3 sentences.
+
+Return ONLY a JSON array, one object per skeleton, in order:
+[{"key":"...","personality":"...","appearance":"...","backstory":"...","family_history":"...","reputation":"what people say of them in public","allegiances":{"public":"who they openly serve","hidden":"a secret loyalty or empty string"},"goal":"...","secret":"...","hooks":[{"person":"exact name","tie":"short description"}]}]`}
+function check(sk,out){const errs=[];if(!Array.isArray(out))return ["not an array"];
+  const names=new Set([...PEOPLE.map(p=>p.name),...kept.map(k=>k.name),...sk.map(s=>s.name)]);
+  sk.forEach((s,i)=>{const o=out.find(x=>x&&x.key==s.key)||out[i];if(!o){errs.push(`missing ${s.name}`);return}
+    for(const k of ["personality","appearance","backstory","family_history","reputation","goal","secret"])if(!o[k]||typeof o[k]!="string")errs.push(`${s.name}: missing ${k}`);
+    if(!o.allegiances||typeof o.allegiances.public!="string")errs.push(`${s.name}: missing allegiances`);
+    if(!Array.isArray(o.hooks)||!o.hooks.length)errs.push(`${s.name}: no hooks`);else for(const h of o.hooks)if(!names.has(h.person))errs.push(`${s.name}: hook to unknown person "${h.person}"`);
+    if(s.tie&&o.hooks&&o.hooks[0]&&o.hooks[0].person!=s.tie.person)errs.push(`${s.name}: first hook must be ${s.tie.person}`);
+    if(/\b(Saint|New World)/.test(s.faction)&&/\bduel(l)?ed\b|\bchampion\b/i.test(o.backstory+o.reputation))errs.push(`${s.name}: Saints decline duels`)});
+  return errs}
+async function tell(sk,idea){if(!sample)throw {code:"none",message:"The storyteller isn't available in this view."};
+  let input=promptFor(sk,idea),out=null,errs=[];
+  for(let a=0;a<2;a++){out=await sample.json(a?[{role:"user",content:input},{role:"assistant",content:JSON.stringify(out)},{role:"user",content:"Fix these problems and return the full corrected JSON array only:\n- "+errs.join("\n- ")}]:input,{modelTier:"default",cache:false});
+    errs=check(sk,out);if(!errs.length)break}
+  return sk.map((s,i)=>{const o=(Array.isArray(out)&&(out.find(x=>x&&x.key==s.key)||out[i]))||{};return {...s,...o,key:s.key,name:s.name,warn:errs.filter(e=>e.startsWith(s.name))}})}
+/* ---------- render ---------- */
+const SKL=["Diplomacy","Martial","Stewardship","Intrigue","Learning"];
+function field(k,label,v,edit){return `<div class="f"><b>${esc(label)}</b><div data-k="${k}" ${edit?'contenteditable="true"':""}>${esc(v||"")}</div></div>`}
+function cardHTML(c,where){const ed=c._edit;const al=c.allegiances||{};
+  return `<article class="card ${where=="kept"?"kept":""}" data-key="${esc(c.key)}">
+  <div class="top"><h3 ${ed?'contenteditable="true" data-k="name"':""}>${esc(c.name)}</h3><div class="tags">${c.family?`<span class="tag">${esc(c.family.rel)}</span>`:""}<span class="tag">${esc(c.gender)}</span><span class="tag">${esc(c.age)}</span><span class="tag">${esc(c.born)}-born</span></div></div>
+  <div class="tags"><span class="tag">${esc(c.faction)}</span><span class="tag">${esc(c.role)}</span><span class="tag">${esc(c.location)}</span>${(c.traits||[]).map(t=>`<span class="tag t">${esc(t)}</span>`).join("")}</div>
+  <div class="cols"><div>
+   ${field("personality","Personality",c.personality,ed)}${field("appearance","Appearance",c.appearance,ed)}${field("backstory","Backstory",c.backstory,ed)}${field("family_history","Family history",c.family_history,ed)}
+   ${field("reputation","Reputation",c.reputation,ed)}${field("allegiances.public","Openly serves",al.public,ed)}${field("allegiances.hidden","Secret loyalty",al.hidden||(ed?"":"None"),ed)}${field("goal","Goal",c.goal,ed)}${field("secret","Secret",c.secret,ed)}
+   <div class="f"><b>Hooks</b><div>${(c.hooks||[]).map(h=>`${esc(h.person)}: ${esc(h.tie)}`).join("\n")||"None"}</div></div>
+   ${(c.warn&&c.warn.length)?`<p class="hint" style="color:#e5484d">Check: ${esc(c.warn.join("; "))}</p>`:""}
+  </div><div>
+   ${SKL.map(k=>`<div class="sk"><span>${k}</span><i><span style="width:${(c.skills[k]||0)/20*100}%"></span></i><em>${c.skills[k]||0}</em></div>`).join("")}
+   <div class="sk"><span>Blade</span><i><span style="width:${c.blade/20*100}%"></span></i><em>${c.blade}</em></div>
+   <p class="hint">Style: ${esc(c.bladeStyle)}</p>
+  </div></div>
+  <div class="acts">${where=="draft"?`<button type="button" data-a="keep">Keep</button><button type="button" data-a="reroll">Rewrite story</button><button type="button" data-a="edit">${ed?"Done editing":"Edit"}</button><button type="button" data-a="drop">Discard</button>`:`<button type="button" data-a="edit">${ed?"Save":"Edit"}</button><button type="button" data-a="del">Remove</button>`}</div>
+  </article>`}
+function renderDrafts(){const el=$("drafts");if(!drafts.length){el.innerHTML='<div class="empty">Nothing waiting. Generate more on the left.</div>';return}
+  const groups=[];for(const d of drafts){const g=d.family?groups.find(x=>x.id==d.family.id):null;if(g)g.items.push(d);else groups.push({id:d.family?d.family.id:d.key,fam:!!d.family,items:[d]})}
+  el.innerHTML=groups.map(g=>g.fam?`<div class="group"><h3>The ${esc(surnameOf(g.items[0].name))} family</h3>${g.items.map(c=>cardHTML(c,"draft")).join("")}<div class="acts"><button type="button" data-fam="${esc(g.id)}">Keep whole family</button></div></div>`:cardHTML(g.items[0],"draft")).join("")}
+function renderKept(){const f=$("kf").value;const list=kept.filter(k=>!f||k.faction==f);$("kc").textContent=kept.length?`(${kept.length})`:"";
+  const fs=[...new Set(kept.map(k=>k.faction))].sort();const cur=$("kf").value;$("kf").innerHTML='<option value="">All factions</option>'+fs.map(x=>`<option>${esc(x)}</option>`).join("");$("kf").value=fs.includes(cur)?cur:"";
+  $("kept").innerHTML=list.length?list.map(c=>cardHTML(c,"kept")).join(""):`<div class="empty">${db?"No kept characters yet.":"Saving isn't available in this view, so kept characters last only until you close the page. Use Copy CSV to keep them."}</div>`;tieList()}
+function readEdits(card,c){card.querySelectorAll("[data-k]").forEach(n=>{const k=n.dataset.k,v=n.textContent.trim();if(k.startsWith("allegiances.")){c.allegiances=c.allegiances||{};c.allegiances[k.split(".")[1]]=v=="None"?"":v}else c[k]=v})}
+/* ---------- storage ---------- */
+async function save(c){const clean={...c};delete clean._edit;delete clean.warn;clean.keptAt=Date.now();
+  if(db){try{await db.collection("characters").doc(c.key).set(clean)}catch(e){status("Couldn't save: "+(e.message||e.code),1);return}}
+  if(!db||!sub){const i=kept.findIndex(k=>k.key==c.key);if(i>=0)kept[i]=clean;else kept.push(clean);renderKept()}}
+let sub=null;
+/* ---------- actions ---------- */
+function status(t,err){$("st").textContent=t;$("st").className="status"+(err?" err":"")}
+$("f").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;$("gen1").disabled=true;
+  try{batch.clear();const sk=mode=="family"?family():Array.from({length:+$("cnt").value},()=>skeleton());
+    const notes=[...new Set(sk.flatMap(s=>s.issues))];
+    status(`Rules done. The storyteller is writing ${sk.length==1?"one person":sk.length+" people"}...`);
+    let full;try{full=await tell(sk,$("idea").value.trim())}catch(err){full=sk.map(s=>({...s,warn:["Story not written: "+(err.message||err.code||"storyteller unavailable")]}));if(err.code=="not_granted")sample=null}
+    drafts=[...full,...drafts];renderDrafts();status((notes.length?notes.join(". ")+". ":"")+"Done. Keep the ones you like.")}
+  catch(err){status("Something went wrong: "+(err.message||err),1)}
+  finally{busy=false;$("gen1").disabled=false}});
+$("drafts").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.fam){for(const d of drafts.filter(d=>d.family&&d.family.id==b.dataset.fam)){const card=document.querySelector(`[data-key="${CSS.escape(d.key)}"]`);if(d._edit&&card)readEdits(card,d);await save(d)}drafts=drafts.filter(d=>!(d.family&&d.family.id==b.dataset.fam));renderDrafts();status("Family kept.");return}
+  const card=b.closest(".card");const c=drafts.find(d=>d.key==card.dataset.key);if(!c)return;const a=b.dataset.a;
+  if(a=="edit"){if(c._edit)readEdits(card,c);c._edit=!c._edit;renderDrafts()}
+  else if(a=="drop"){drafts=drafts.filter(d=>d!==c);renderDrafts()}
+  else if(a=="keep"){if(c._edit)readEdits(card,c);await save(c);drafts=drafts.filter(d=>d!==c);renderDrafts();status(`${c.name} kept.`)}
+  else if(a=="reroll"){b.disabled=true;status(`Rewriting ${c.name}...`);try{const[n]=await tell([c],$("idea").value.trim());Object.assign(c,n);renderDrafts();status("Rewritten.")}catch(err){status("Couldn't rewrite: "+(err.message||err.code),1);b.disabled=false}}});
+$("kept").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const card=b.closest(".card");const c=kept.find(k=>k.key==card.dataset.key);if(!c)return;
+  if(b.dataset.a=="edit"){if(c._edit){readEdits(card,c);c._edit=false;await save(c)}else c._edit=true;renderKept()}
+  else if(b.dataset.a=="del"){if(b.dataset.sure){if(db){try{await db.collection("characters").doc(c.key).delete()}catch(err){status("Couldn't remove: "+(err.message||err.code),1)}}if(!db||!sub){kept=kept.filter(k=>k!==c);renderKept()}}else{b.dataset.sure=1;b.textContent="Press again to remove"}}});
+$("kf").onchange=renderKept;
+function csv(){const cols=["name","gender","age","born","faction","role","location","traits","Diplomacy","Martial","Stewardship","Intrigue","Learning","blade","bladeStyle","personality","appearance","backstory","family_history","reputation","allegiance_public","allegiance_hidden","goal","secret","hooks","family"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  return [cols.join(","),...kept.map(c=>[c.name,c.gender,c.age,c.born,c.faction,c.role,c.location,(c.traits||[]).join("; "),...SKL.map(k=>c.skills[k]),c.blade,c.bladeStyle,c.personality,c.appearance,c.backstory,c.family_history,c.reputation,c.allegiances&&c.allegiances.public,c.allegiances&&c.allegiances.hidden,c.goal,c.secret,(c.hooks||[]).map(h=>h.person+": "+h.tie).join("; "),c.family?c.family.id+" "+c.family.rel:""].map(q).join(","))].join("\n")}
+$("csv").onclick=async()=>{if(!kept.length){status("Nothing kept yet.");return}if(!dl){status("Download isn't available here; use Copy CSV.",1);return}try{await dl.save({filename:"mars-characters.csv",data:csv()});status("CSV saved.")}catch(e){status("Download was cancelled or refused.",1)}};
+$("cpy").onclick=async()=>{if(!kept.length){status("Nothing kept yet.");return}try{await navigator.clipboard.writeText(csv());status("CSV copied.")}catch(e){status("Couldn't copy.",1)}};
+renderKept();
+/* ---------- capabilities ---------- */
+(async()=>{if(!window.claude||!window.claude.use){status("Storyteller and saving aren't available in this view; you'll get rule-built skeletons only.");return}
+  const [s,d,w]=await Promise.all([claude.use("sample"),claude.use("db"),claude.use("downloads")]);sample=s;dl=w;
+  if(!sample)status("The storyteller isn't available in this view; you'll get rule-built skeletons only.");
+  if(d){db=d;const timer=setTimeout(()=>{if(!sub)renderKept()},10000);
+    try{sub=db.collection("characters").onSnapshot(snap=>{clearTimeout(timer);const docs=snap.docs?snap.docs.map(x=>x.data?x.data():x):snap;kept=docs.filter(Boolean).sort((a,b)=>(a.keptAt||0)-(b.keptAt||0));renderKept()},err=>{clearTimeout(timer);status("Couldn't load kept characters: "+(err.message||err.code),1)})}catch(err){clearTimeout(timer);db=null;renderKept()}}
+  else renderKept()})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+{
+ "owners": {
+  "Compact": [
+   "#e8453c",
+   "Continental Compact"
+  ],
+  "Accord/Corvane": [
+   "#2f7ae5",
+   "Atlantic Accord: Corvane"
+  ],
+  "Federation": [
+   "#9b6be0",
+   "European Federation"
+  ],
+  "League": [
+   "#2fb36d",
+   "Equatorial League: Sol Nascente"
+  ],
+  "Bustani": [
+   "#a5e05a",
+   "Bustani consortium"
+  ],
+  "Concord": [
+   "#f08a24",
+   "Indian Ocean Concord (leases)"
+  ],
+  "Independent": [
+   "#20c4d8",
+   "Independent"
+  ],
+  "Accord": [
+   "#7fb2ff",
+   "Atlantic Accord (state)"
+  ],
+  "Saints": [
+   "#f2e4b8",
+   "Church of the New World Saints"
+  ]
+ },
+ "holdings": {
+  "Compact": [
+   "Zhurong Landing",
+   "Bacolor",
+   "Utopia Planitia"
+  ],
+  "Accord/Corvane": [
+   "Arcadia Planitia",
+   "Erebus Montes"
+  ],
+  "Federation": [
+   "Jezero"
+  ],
+  "League": [
+   "East Candor"
+  ],
+  "Bustani": [
+   "Hebes Chasma"
+  ],
+  "Concord": [
+   "Hellas Planitia"
+  ],
+  "Independent": [
+   "Arsia Mons"
+  ],
+  "Accord": [
+   "Chryse Planitia"
+  ],
+  "Saints": [
+   "Acidalia Mensa"
+  ]
+ },
+ "contested": [
+  "Phlegra Montes",
+  "Deuteronilus Mensae"
+ ],
+ "lawless": [
+  "Medusae Fossae"
+ ],
+ "settlements": [
+  [
+   "Zhurong Landing",
+   "Compact",
+   109.9,
+   25.1
+  ],
+  [
+   "Utopia settlements",
+   "Compact",
+   117.5,
+   46.7
+  ],
+  [
+   "Corvane Arcadia",
+   "Accord/Corvane",
+   186.0,
+   45.5
+  ],
+  [
+   "Federation colony",
+   "Federation",
+   77.7,
+   18.4
+  ],
+  [
+   "Sol Nascente colony",
+   "League",
+   291.6,
+   -7.4
+  ],
+  [
+   "Bustani",
+   "Bustani",
+   283.9,
+   -1.1
+  ],
+  [
+   "Concord lease",
+   "Concord",
+   70.0,
+   -42.4
+  ],
+  [
+   "Gaia's Gate",
+   "Independent",
+   239.9,
+   -8.3
+  ],
+  [
+   "Accord state colony",
+   "Accord",
+   322.0,
+   23.0
+  ],
+  [
+   "Bountiful",
+   "Saints",
+   332.3,
+   43.3
+  ]
+ ],
+ "outposts": [
+  [
+   "Compact launch field",
+   "Compact",
+   155.0,
+   4.0,
+   "outpost"
+  ],
+  [
+   "Mie watch post",
+   "Compact",
+   139.6,
+   48.2,
+   "outpost"
+  ],
+  [
+   "Phlegra survey camp",
+   "Compact",
+   160.0,
+   37.5,
+   "outpost"
+  ],
+  [
+   "Corvane prospect camp",
+   "Accord/Corvane",
+   166.5,
+   43.5,
+   "outpost"
+  ],
+  [
+   "Bastion station",
+   null,
+   197.0,
+   20.0,
+   "outpost"
+  ],
+  [
+   "Frontier Lines launch field",
+   null,
+   302.0,
+   4.0,
+   "outpost"
+  ],
+  [
+   "Deuteronilus claim camps",
+   null,
+   22.0,
+   44.0,
+   "outpost"
+  ],
+  [
+   "Noctis squatters",
+   "Independent",
+   258.0,
+   -7.0,
+   "outpost"
+  ],
+  [
+   "Medusae haven",
+   null,
+   200.0,
+   -4.0,
+   "haven"
+  ],
+  [
+   "Hollow (lost in the Great Storm)",
+   null,
+   172.0,
+   12.0,
+   "ruin"
+  ]
+ ]
+}
