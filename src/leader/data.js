@@ -51,6 +51,12 @@ export const FAMILY_SEATS = [
   { id: "spouse", title: "Spouse", short: "Spouse", family: true, focus: "the household, the leader's name, marriages and alliances" },
   { id: "heir", title: "Heir", short: "Heir", family: true, focus: "the succession, the young, what comes after" },
 ];
+// Optional seats (SPEC §14 "The court"): never seated at the start; the court (L2) appoints them.
+// councilList() reads their titles from here when a save holds one.
+export const OPTIONAL_SEATS = [
+  { id: "spymaster", title: "Spymaster", short: "Spymaster", role: "official", optional: true, focus: "informers, rivals' agents, who is lying to the leader" },
+  { id: "undercurrent", title: "Undercurrent contact", short: "Undercurrent", role: "worker", optional: true, focus: "the Undercurrent's chatter, the corridors' anger, independence talk" },
+];
 export const MANNERS = ["steady", "brisk", "deferential", "guarded", "eager", "dry", "warm", "formal", "blunt", "careful"];
 
 // Custom leaders (the wizard's leader variant). fits: colonies this background fits (absent = all).

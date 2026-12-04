@@ -11,7 +11,7 @@
 // - Everything about the leader as a ruler lives in state.leader (see makeLeader()): the seat, the
 //   backer, legitimacy {people, backer}, the council seats, the orders being drafted, the briefing,
 //   letters, scenes, history, and hidden bookkeeping (seeds, truth) that is never rendered.
-import { COLONIES, SEATS, FAMILY_SEATS, MANNERS, LEADER_LIMITS, STATUSES, leaderBackgroundBy, CUSTOM_LEADER } from "./data.js";
+import { COLONIES, SEATS, FAMILY_SEATS, OPTIONAL_SEATS, MANNERS, LEADER_LIMITS, STATUSES, leaderBackgroundBy, CUSTOM_LEADER } from "./data.js";
 import { skeleton } from "../rules/forge.js";
 import { SKILLS } from "../rules/skills.js";
 import { surnameOf } from "../rules/names.js";
@@ -319,7 +319,7 @@ export function councilList(state, extraSeats = []) {
   const known = seatsFor(L, extraSeats);
   const ids = Object.keys(L.council || {});
   const order = [...known.map((s) => s.id).filter((id) => ids.includes(id)), ...ids.filter((id) => !known.some((s) => s.id === id))];
-  return order.map((sid) => { const seat = known.find((s) => s.id === sid) || { id: sid, title: sid, short: sid }; const person = state.people[L.council[sid]]; return person ? { seat: sid, title: seatTitle(seat, L.colony), short: seat.short, person } : null; }).filter(Boolean);
+  return order.map((sid) => { const seat = known.find((s) => s.id === sid) || OPTIONAL_SEATS.find((s) => s.id === sid) || { id: sid, title: sid, short: sid }; const person = state.people[L.council[sid]]; return person ? { seat: sid, title: seatTitle(seat, L.colony), short: seat.short, person } : null; }).filter(Boolean);
 }
 /** Apparent reliability of a member's report (competence only) and the hidden true one (loyalty too). */
 export function reportReliability(person) {
