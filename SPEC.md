@@ -305,37 +305,64 @@ It returns:
 
 ## 14. Phase 5 (planned, not built): Leader mode
 
-This is a second way to play inside the same app, with the same saves and the same world engine. It stays centred on a person, but at the scale of a colony. It is open-ended: there is no victory screen.
+This is a second way to play inside the same app, with the same saves and the same world engine. It stays centred on a person, but at the scale of a colony, in the style of Pax Historia. It is open-ended: there is no victory screen.
 
 ### One continuous life
 
-Person mode and Leader mode are two scales of the same life.
-
 - A person-mode character who rises to lead their colony moves into Leader mode.
-- A leader who is deposed, exiled or voted out drops back into Person mode as a private citizen.
-- At succession, the heir may inherit the colony, or only the name.
-- A new game can also start straight in Leader mode.
+- A leader who loses legitimacy, a challenge or a vote drops back into Person mode as a private citizen.
+- At death, the heir inherits the title only if legitimacy and the colony's backer allow it. Otherwise the heir inherits only the name.
+- A new game can also start straight in Leader mode. The player can lead as an existing notable (Julian Corvane, Zhao Ming, Wei Lanfang, Rook Hale, Samuel Ashby, Ana Clara Ferreira, Leila Mansour) or as a leader of their own, created for any existing colony. New colonies come later.
 
-### The leader
+### The monthly turn
 
-- The player picks an existing notable who leads a colony, such as Julian Corvane, Zhao Ming, Wei Lanfang, Rook Hale, Samuel Ashby, Ana Clara Ferreira or Leila Mansour.
-- Alternatively, the player creates their own leader for any existing colony, through the same character wizard with leader backgrounds.
-- New colonies come later.
+1. **Briefing.** Each council member reports in their own voice.
+   - Reports are the main source of intel, and they are biased by the member's loyalty, competence and agenda. A disloyal security chief may leave things out. A frightened treasurer may round the numbers up.
+   - The fog of war works through the people the leader trusts.
+2. **Orders.** The player writes free-text orders, or picks suggested decrees. There is no limit on how many, as in Pax Historia. Ambition is checked by resources, labour, time and consequences.
+3. **Resolution.** One combined call resolves the player's orders together with the world turn.
+4. **Consequences.** The dashboard changes, the map updates, and letters and events arrive.
+5. **Scenes.** Personal moments, such as a duel, a riot or a tense negotiation, are played up close in the Person-mode style.
 
-### What the player knows
+### What the leader sees
 
-- **Their own colony's real numbers.** These are now the player's responsibility: population, air reserve, food, power, deuterium, the marks budget and debt, the garrison and ships, and the mood and demands of each interest group.
-- **Everything else** comes through intel: council reports, envoys, spies and the Undercurrent. Fog of war stays strict for other powers.
+- **Their own colony's real numbers:**
+  - life support: air, water, food and power, as a chain where one failure drags the others;
+  - deuterium output against Earth's quota;
+  - treasury: marks, debt and monthly income and spending;
+  - population and interest groups (debt-workers, Mars-born, Earthers, the faithful, company men), each with a mood and a demand;
+  - security: garrison, ships and dropships;
+  - **legitimacy**, a number of its own: acceptance by the people and by the backer, and the leader can be removed if either collapses;
+  - projects lasting several months, each with progress.
+- **Everything else** arrives as intel: council reports, envoys, spies and the Undercurrent.
 
-### Circle, turns and map
+### Territory
 
-- **The circle** becomes a council and household of 5 to 8 named people: security chief, life-support chief, bloc liaison, heir, spouse, rival. Each has loyalty, ambition and secrets. They can betray, be bought, or be lost.
-- **Turns** are monthly orders, written in free text or chosen from suggested decrees. They are resolved together with the other powers' moves; where possible, the player's turn and the world turn share one call to keep the cost per month down. Big moments become person-scale scenes, such as a duel, a riot or a negotiation.
-- **The map** shows the leader's realm: their districts, claims and contested ground, their ships, and what the other powers are doing, as far as the leader knows.
+- Districts on the map move through four stages: surveyed, claimed, held, settled.
+- Possible actions: survey, claim, plant an outpost, build a road, contest a claim.
+- Disputes are settled through the registries, champion duels, money or force.
+- The front lines are Phlegra, Deuteronilus and Medusae.
 
-### Prerequisite
+### The court
 
-Several real playthroughs of Person mode, to tune the world engine.
+- **Seats:** life support, security, treasury, bloc liaison, faith or Steward. Optional seats are spymaster and an Undercurrent contact. Heir and spouse are part of the court too.
+- **Each member has** competence, loyalty, ambition and a secret.
+- **The leader can** appoint, dismiss, bribe, arrange marriages, demand oaths and name champions. Any member can betray the leader.
+
+### Relations
+
+- Other powers: attitudes as the envoys read them, treaties (trade, non-aggression, mutual aid, quota deals), envoys, and marriages.
+- Earth: demands from the backer arrive months late, and the Silence opens windows when Earth cannot see.
+- The revolution at a leader's scale: fund the Undercurrent, stall the quotas, seize tankers, or crush the unrest.
+
+### Screens
+
+Briefing, Orders (with projects), Colony (the dashboard), Realm (the map), Court, Relations and Chronicle. The Person-mode tabs are used for scenes.
+
+### Cost and prerequisite
+
+- **Cost:** about one large call per month, plus scenes.
+- **Prerequisite:** several real playthroughs of Person mode, to tune the world engine.
 
 ## 15. The author's tools (added): Nudges and Ask
 
