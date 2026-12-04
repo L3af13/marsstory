@@ -366,6 +366,13 @@ Briefing, Orders (with projects), Colony (the dashboard), Realm (the map), Court
 - End month makes ONE call: orders + the world turn for every other power + next month's briefing, letters, envoys and scenes. It sets `world.lastTurn`, so Phase 2's monthly turn never runs twice; in leader mode Phase 2 runs no world turn of its own.
 - Hooks `leader:resolve:before`, `leader:resolve:after`, `leader:briefing`, `leader:month`; registries for decrees, dashboard panels and seats (src/README.md).
 
+### Stage L4 as built: one continuous life (`src/leader/life/`)
+
+- **Rise.** Person-mode turns may return an optional `"office": {colony, title, how: election|appointment|coup|succession|founding, event, previous: {name, fate}}` (prompt section "Office"). The game takes it only for the player's own major colony and when standing or renown is high enough for that way to office (a coup also needs a hard hand), or when an explicit story event names the colony and the player has some standing. A transition screen ("You now lead …") follows; the council is seated from the circle where roles fit, canon fills and new faces; the previous holder stays in the world as a person; "Take up the office" makes the first briefing call. Same date, journal, people and intel.
+- **Fall.** Either side of legitimacy under 20 counts a crisis month; 2 in a row remove the leader (3 for an Earth backer's recall), at once at 8 or below. The monthly call may also return `"removal"` when one side is under 35. The form follows the office (recall, vote, coup, challenge, an assassination attempt survived). The removal and the successor are fixed by the rules first (stored in `state.leader.removal`, survives a reload); ONE bridging call writes the fall; the player becomes a private citizen (standing down, renown up, maybe exiled), the office is archived to `state.meta.offices` / `meta.leaderArchive`, the council's last reports become journal memories, and the new NPC leader goes into `world.offices` and the power's `leaders`. They can rise again.
+- **Death in office.** Phase 4's bridging call is told whether the TITLE passes: house (blood, backer ≥ 35, people ≥ 20), company (backer ≥ 60, people ≥ 30), bloc (backer ≥ 70, people ≥ 40), elected Gaia's Gate (people ≥ 60), the Church at Bountiful (family only, backer ≥ 75, people ≥ 50); never to an heir under 21. Passed: leader mode continues, the funeral is a scene. Not passed: the heir keeps the name in person mode; an NPC takes the office.
+- Character and Journal show the offices held ("First Steward of Gaia's Gate 2110–2114, voted out").
+
 ### Cost and prerequisite
 
 - **Cost:** about one large call per month, plus scenes.
