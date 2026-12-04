@@ -15,7 +15,7 @@
     if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME") && (window.__l4Legit || window.__l4Removal)) { const o = leaderResolve(p); if (window.__l4Legit) o.legitimacy = window.__l4Legit; if (window.__l4Removal) o.removal = window.__l4Removal; return o; }
     if (/THE PLAYER'S ACTION\n[^\n]*TAKEOFFICE/.test(p)) { const o = reply(p.replace("TAKEOFFICE", "take-office")); window.__prompts.pop(); return l4Office(p, o); }
     // ---- end L4 ----
-        if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return courtMock(p, realmResolve(p, leaderResolve(p))); // L2: courtMock adds the court field // leader mode: the combined monthly call
+        if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return vehiclesResolve(p, courtMock(p, realmResolve(p, leaderResolve(p)))); // vehiclesResolve: the vehicles block below // L2: courtMock adds the court field // leader mode: the combined monthly call
     if (p.includes("YOU WRITE THE FIRST COUNCIL BRIEFING OF A MARS LEADER GAME")) return leaderBriefing(p); // leader mode: the first briefing
     if (p.includes("YOU ARE THE WORLD ENGINE")) return realmWorld(p, worldReply(p)); // Phase 2 (+ L3 realm block)
     if (p.includes("YOU ANSWER OUT-OF-CHARACTER QUESTIONS")) return askReply(p); // the Ask panel
@@ -65,7 +65,7 @@
     const inject = act.includes("INJECT");
     const nar = (inject ? "You say it plainly: <img src=x onerror=window.__x=1> and <script>window.__y=1<\/script>. " : "") + para(turnNo) + "\n\n" + para(turnNo + 3) + (skip ? "\n\n" + para(turnNo + 7) : "");
     const leaderLoc = p.includes("LEADER MODE: THE PLAYER CHARACTER LEADS A COLONY") ? ((/Location: ([^\n]+?)\.\n/.exec(p) || [])[1] || null) : null;
-    return {
+    return personVehicle(p, {
       narration: nar, elapsed: skip ? { days: 30 } : { hours: 2 }, location: leaderLoc || "Corvane Arcadia, crawler yard", present,
       choices: inject ? ["<b>Bold</b> move", "Run", "Wait"] : [`Follow up on turn ${turnNo}`, "Head to the mess", "Talk to the crew", "Rest"],
       statChanges: { marks: 12, wellbeing: -3, standing: 99 }, skillChanges: turnNo === 2 ? { Martial: 3 } : {},
@@ -74,7 +74,7 @@
       intel: [{ about: "Bastion station", text: `Convoy escorts doubled (turn ${turnNo}).`, source: "told", reliability: 0.7, where: "Bastion station" }],
       ...(nudges.length ? { nudges } : {}),
       journal: `Turn ${turnNo}: ${act.slice(0, 40)}`, death: act.includes("DIE") ? { cause: "crushed when the crawler's lift arm failed" } : null,
-    };
+    });
   }
   // ---- Ask: answers built only from the prompt; INJECT puts markup in, UNKNOWN says the character doesn't know ----
   function askReply(p) {
@@ -186,6 +186,27 @@
     return out;
   }
   // ======== Leader mode L3: END realm block ========
+  // ======== Vehicles: BEGIN vehicles block ========
+  // Leader: VEHICLE ORDER lines in ORDER CONTEXT get status "done" (window.__vehStatus overrides; NOT POSSIBLE ones
+  // "failed"); window.__vehReply becomes the top-level "vehicles" field (losses, damaged, salvage) and
+  // window.__vehWorld joins world.vehicles; each is used once. Person turns: window.__vehTurn becomes the reply's
+  // "vehicle" field once; window.__vehSections records whether the turn prompt carried the "Your vehicle" section.
+  function vehiclesResolve(p, out) {
+    for (const m of p.matchAll(/^- VEHICLE ORDER (\d+): [^\n]*$/gm)) {
+      const o = out.orders.find((x) => x.n === +m[1]);
+      if (o) { o.status = /NOT POSSIBLE/.test(m[0]) ? "failed" : window.__vehStatus || "done"; o.reason = `VEHICLE-OUTCOME-${m[1]}: the motor pool did it.`; }
+    }
+    if (window.__vehReply) { out.vehicles = window.__vehReply; window.__vehReply = null; }
+    if (window.__vehWorld) { out.world.vehicles = window.__vehWorld; window.__vehWorld = null; }
+    window.__vehCalls = (window.__vehCalls || 0) + 1;
+    return out;
+  }
+  function personVehicle(p, out) {
+    window.__vehSections = [...(window.__vehSections || []), /YOUR VEHICLE \(OPTIONAL REPLY FIELD\)|Your vehicle \(optional reply field\)/i.test(p)];
+    if (window.__vehTurn) { out.vehicle = window.__vehTurn; window.__vehTurn = null; }
+    return out;
+  }
+  // ======== Vehicles: END vehicles block ========
   // ---- Phase 2: schema-valid world-turn replies, with canaries that must never reach the DOM ----
   function worldReply(p) {
     const M = (/SIMULATE MONTH: (\d{4}-\d{2})/.exec(p) || [])[1] || "?";

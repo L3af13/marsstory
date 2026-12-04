@@ -23,6 +23,7 @@ import { installLeader } from "./leader/index.js"; // Phase 5: leader mode (L1)
 import { installCourt } from "./leader/court/index.js"; // Phase 5: leader mode (L2), the court
 import { installLeaderLife } from "./leader/life/index.js"; // Phase 5: leader mode (L4): rise, fall, the title at death
 import { installRealm } from "./leader/realm/index.js"; // Phase 5: leader mode L3 (territory and relations)
+import { installVehicles } from "./vehicles/index.js"; // ground and air vehicles (leader panel, person "Your vehicle")
 import { installAuthor } from "./author/index.js"; // the author's tools: Nudges and Ask
 
 export const VERSION = "0.4.0";
@@ -34,9 +35,10 @@ async function use(name, ms = 12000) {
 }
 async function loadData() {
   const get = async (n) => { const r = await fetch(`data/${n}.json`); if (!r.ok) throw new Error(`data/${n}.json: ${r.status}`); return r.json(); };
-  const [canon, places, people, factions, ships] = await Promise.all(["canon", "places", "people", "factions", "ships"].map(get));
+  const [canon, places, people, factions, ships, vehicles] = await Promise.all(["canon", "places", "people", "factions", "ships", "vehicles"].map(get));
   rules.ships.setCatalog(ships); // ctx.rules.ships works from here on
-  return { digest: canon.digest, sections: canon.sections, startYear: canon.startYear, places, people, factions, ships };
+  rules.vehicles.setCatalog(vehicles); // ctx.rules.vehicles likewise
+  return { digest: canon.digest, sections: canon.sections, startYear: canon.startYear, places, people, factions, ships, vehicles };
 }
 
 async function boot() {
@@ -95,6 +97,7 @@ const PHASES = [
   installCourt, // Phase 5: leader mode stage L2, the court (needs ctx.leader)
   installLeaderLife, // Phase 5: leader mode stage L4 (one continuous life): after installLeader (uses ctx.leader)
   installRealm, // Phase 5: leader mode L3 (territory and relations); after the leader (uses ctx.leader)
+  installVehicles, // vehicles: colony fleets (hidden), the leader's Vehicles panel and orders, "Your vehicle" (after the leader stages)
   installAuthor, // Nudges and Ask (SPEC §15)
 ];
 

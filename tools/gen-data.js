@@ -4,6 +4,7 @@
 // - data/people.json  : canon notables
 // - data/factions.json: factions from src/rules/factions.js with bloc and kind
 // - data/ships.json   : canon/ships.json (ship classes, fits, naming pools, famous ships, doctrine)
+// - data/vehicles.json: canon/vehicles.json (ground and air vehicle classes, assignments, colony fleet defaults)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,7 @@ const colonies = JSON.parse(read("canon/colonies.json"));
 const holdings = JSON.parse(read("canon/holdings.json"));
 const people = JSON.parse(read("canon/people.json"));
 const ships = JSON.parse(read("canon/ships.json"));
+const vehicles = JSON.parse(read("canon/vehicles.json"));
 
 // ---- bible sections by "## " heading, blank lines squeezed ----
 const sections = {};
@@ -89,5 +91,5 @@ ${spacecraft}`;
 const out = { generated: new Date().toISOString().slice(0, 10), startYear: 2110, digest, sections };
 fs.mkdirSync(path.join(ROOT, "data"), { recursive: true });
 const w = (n, v) => fs.writeFileSync(path.join(ROOT, "data", n), JSON.stringify(v));
-w("canon.json", out); w("places.json", places); w("people.json", notables); w("factions.json", factions); w("ships.json", ships);
-console.log(`gen-data: digest ${digest.length} chars (spacecraft ${spacecraft.length}), ${ships.classes.length} ship classes, ${Object.keys(sections).length} sections, ${places.length} places, ${notables.length} people, ${factions.length} factions`);
+w("canon.json", out); w("places.json", places); w("people.json", notables); w("factions.json", factions); w("ships.json", ships); w("vehicles.json", vehicles);
+console.log(`gen-data: digest ${digest.length} chars (spacecraft ${spacecraft.length}), ${ships.classes.length} ship classes, ${vehicles.classes.length} vehicle classes, ${Object.keys(sections).length} sections, ${places.length} places, ${notables.length} people, ${factions.length} factions`);

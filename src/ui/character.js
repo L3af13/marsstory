@@ -3,6 +3,7 @@ import { h, mount } from "../core/esc.js";
 import { fmtDate, fmtTime, sol } from "../core/dates.js";
 import { meter, fmtMarks } from "./components.js";
 import { officeLines } from "../leader/life/rules.js"; // leader mode L4: offices held in this story
+import { vehicleCard } from "../vehicles/ui.js"; // vehicles: the machine the character crews
 
 export function characterTab() {
   return {
@@ -28,6 +29,7 @@ export function characterTab() {
             ...row("Offices in the line", officeLines(ctx.state).filter((o) => o.name !== p.name).map((o) => `${o.name}: ${o.text}`).join(" · ")),
             ...row("Inherited", Array.isArray(p.possessions) ? p.possessions.map(String).join(" · ") : ""),
             ...row("Looks", p.appearance), ...row("Manner", p.personality), ...row("History", p.history))),
+        vehicleCard(ctx),
         h("section.card", null,
           h("div.kicker", null, "Purse"),
           h("div.money", null, h("div", null, h("span.big", null, fmtMarks(s.marks)), h("span.cap", null, "marks")), h("div", null, h("span.big.warn", null, fmtMarks(s.debt)), h("span.cap", null, "debt owed"))),

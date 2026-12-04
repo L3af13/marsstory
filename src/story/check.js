@@ -134,6 +134,7 @@ export function normalizeTurn(o) {
     journal: str(o.journal, 240),
     nudges: normalizeUpdates(o.nudges), // optional author's-nudge statuses (author/nudges.js); [] when absent
     office: o.office && typeof o.office === "object" && !Array.isArray(o.office) ? o.office : null, // leader mode L4: raw, judged in src/leader/life/rules.js
+    vehicle: o.vehicle && typeof o.vehicle === "object" && !Array.isArray(o.vehicle) ? o.vehicle : null, // vehicles: raw, judged in src/vehicles/person.js
     death: o.death && typeof o.death === "object" ? { cause: str(o.death.cause, 200) || "unknown" } : o.death === true ? { cause: "unknown" } : null,
   };
 }
