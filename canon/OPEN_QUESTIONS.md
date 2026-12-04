@@ -65,3 +65,15 @@ Game rules, not canon. Change them here first if canon decides otherwise.
 - **Who takes the office.** The author of a coup or a challenge; else the canon holder the player displaced; else the colony's canon leaders (and Cassia Corvane for Arcadia, from the bible's succession fight); else the strongest council member; else a new face. Generic titles for non-canon holders ("Holder of Corvane Arcadia for House Corvane", "Governor of …", "Director of …", "First Steward of …", "Bishop of …") are invented.
 - **Rising.** Standing or renown thresholds per way to office (election 50/30, appointment 40/25, coup 30/20 plus Martial, Intrigue or blade 9, succession 35/20, founding 40/25; an explicit story event lowers it to 30/15). Founding a NEW colony is not supported yet ("New colonies come later").
 - **After a fall.** Standing −15 (recall) to −28 (coup), renown +6, wellbeing −12; exile only when the storyteller names a known settlement.
+
+## Leader mode L3 placeholders (`src/leader/realm/`)
+
+Game rules, not canon. Change them here first if canon decides otherwise.
+
+- **Which district is "settled".** A colony's own district (the holder's district nearest the settlement) is settled; the rest of a holding is held. Who holds Zhurong Landing's district (the Zhurong administration) and the other Compact districts (the Compact ministry) is read from the holder, not stated.
+- **Deuteronilus Mensae.** The bible says "rival claim camps" without naming claimants; the game seeds it contested with unnamed camps. Who stakes it is open.
+- **Reach.** Survey within 1,500 km of held ground (900 from a mere claim); claim within 950 km (550); roads join districts up to 800 km apart. Earth powers never act on the ground. Colony home ground can't be claimed; lawless ground takes no registry claims and is taken only by force.
+- **Costs.** Survey 1,200 marks; registry fees 800 (Chryse) and 1,200 (Jezero); outpost 6,000 then 3 months at 1,200; roads 2,000 a month (one month per 250 km); a buyout offer 12,000; a registry dispute 1,500.
+- **Honour.** Breaking an active treaty: legitimacy people −3, backer −3 (−8 if it was the backer's), renown −5, that power's goodwill −25, everyone else's −3. Taking ground by force without a just cause: people −2, backer −4, the loser's goodwill −20, everyone else's −4.
+- **Attitudes.** True attitudes toward the leader are seeded from colony relations or bloc ties (same bloc 68, bands 25, Earth 45, else 50, ±6); envoys read them within ±4-10 points, reputation within ±18.
+- **Letters to Earth.** Leave on the 10th of the month (after the Silence if it falls inside it), reach Earth about 12 days later, the backer answers 45 days after that, and the answer takes another ~12 days back.

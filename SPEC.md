@@ -380,6 +380,11 @@ Briefing, Orders (with projects), Colony (the dashboard), Realm (the map), Court
 - **Death in office.** Phase 4's bridging call is told whether the TITLE passes: house (blood, backer ≥ 35, people ≥ 20), company (backer ≥ 60, people ≥ 30), bloc (backer ≥ 70, people ≥ 40), elected Gaia's Gate (people ≥ 60), the Church at Bountiful (family only, backer ≥ 75, people ≥ 50); never to an heir under 21. Passed: leader mode continues, the funeral is a scene. Not passed: the heir keeps the name in person mode; an NPC takes the office.
 - Character and Journal show the offices held ("First Steward of Gaia's Gate 2110–2114, voted out").
 
+### Stage L3 as built (territory and relations)
+
+- Districts live in `state.world.districts` (seeded from `canon/holdings.json` / the atlas); the public registry record is shown, surveys and secret plans of other powers never. The Mars tab gains a Realm layer and district cards with Survey / Claim / Outpost / Road / Contest orders; a Relations tab lists every power as the envoys read them, with treaties, envoys, gifts, demands and letters to Earth.
+- Orders are structured (decree ids) and settled by the game from the combined call's statuses; other powers act on districts through optional `world.districts` changes, validated for reach and canon. Treaty answers come in `world.diplomacy`. Details in src/README.md.
+
 ### Cost and prerequisite
 
 - **Cost:** about one large call per month, plus scenes.

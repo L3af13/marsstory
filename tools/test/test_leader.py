@@ -271,7 +271,7 @@ def run_main(width, height, port, browser, colony, leader):
     check(not any("YOU ARE THE WORLD ENGINE" in p for p in new), "no separate world-turn call")
     rp = new[0] if new else ""
     print(f"  info  combined prompt {len(rp) / 1024:.1f} KB")
-    check(len(rp) <= 52000, f"combined prompt near 50 KB ({len(rp)} chars)")
+    check(len(rp) <= 58000, f"combined prompt within ~56 KB ({len(rp)} chars)")
     check("Send TWO crawler teams" in rp and "INJECT" in rp and "OTHER COLONIES (hidden numbers)" in rp and "FLEET ROSTER" in rp, "the call carries the orders and the world")
     check("The Accord should send an envoy" in rp and "Someone on my council" in rp, "nudges (story and world scope) are in the combined prompt")
     check("THE PLAYER'S POWER: never give it moves" in rp, "the leader's power is excluded from the world's moves")

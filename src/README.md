@@ -200,3 +200,29 @@ Hooks emitted: `leader:rose {office, state}`, `leader:fell {office, removal, hol
 `ctx.leaderLife`: `rules`, `screen`, `rise(office)`, `fall()`, `remove(how, why)` (force a removal), `titleNote(cand)` (used by Phase 4's confirm view). `ctx.leader.firstBriefing()` was added to L1's API for the rise.
 
 Edits outside the folder: `main.js` (PHASES), `story/check.js` (`office`), `leader/prompts.js` (`removal`), `leader/index.js` (`firstBriefing`), `ui/character.js` + `ui/journal.js` (office lines), `life/screens.js` (title note), `tools/test/mock_claude.js` (one delimited L4 block in `reply()`, one for `l4Office`/`l4Fall`).
+
+## Leader mode, stage L3: territory and relations (`src/leader/realm/`, SPEC §14)
+
+Installed right after `installLeader` (`installRealm`). Uses only L1's extension points plus one additive registry in the maps (`ctx.maps.addOverlay`).
+
+| File | What |
+| --- | --- |
+| `data.js` | game rules: atlas owner → power, reach (km), costs, registries (accord = Chryse, federation = Jezero), treaty types, honour costs, attitude words |
+| `territory.js` | pure: atlas `districtIndex()`, `seedDistricts()` (canon holdings; Phlegra contested by compact and corvane, Deuteronilus by rival camps, Medusae lawless), `anchorsFor`/`reachOf` (no teleporting), `validateChange()`, `applyChange()`, `applyWorldDistricts()`, `roadCheck()`, `realmView()` (the ONLY UI source: public record + the leader's own surveys/plans) |
+| `relations.js` | pure: `dealPowers()`, hidden `seedAttitudes`/`shiftAttitude`, `readAttitude` (blurred word + level 0-4), `ensureRelations`, treaties (`proposeTreaty`, `answerTreaty`, `breakTreaty` with honour costs), Earth letters (`sendEarthLetter`: waits out the Silence, months each way), `cleanDiplomacy()` |
+| `orders.js` | structured orders: decree ids `realm:<action>:<arg>[:<arg>]` (`parseRealm`, `decreeOf`), `checkOrder()` (why not), `orderText()`, `contextLine()` |
+| `month.js` | the combined call's sections (`leaderSections`), person-mode `worldTerritorySection`, `applyRealmMonth()` (orders by status, other powers' district changes, diplomacy answers, costs, duels, letters), `finishProjects()` (finished outposts hold ground, roads open) |
+| `ui.js`, `styles.js`, `index.js` | Realm overlay + district card, Relations tab (order 9), installer, `ctx.leader.realm` |
+
+### State
+
+- `state.world.districts {id: {holder, stage: claimed|held|settled|null, claimants[], since, contested, camps?, lawless?, registry, outpost?, log[] (public), surveys[] (HIDDEN), planned[] (HIDDEN)}}`, `state.world.districtsSeeded`, `state.world.roads [{a, b, power, since}]`. Exist in every mode. "surveyed" is the surveying power's own stage.
+- `state.world.attitudes {from: {to: 0-100}}`: HIDDEN true attitudes toward the leader's power (colony pairs shift `colonyRelations` too).
+- `state.leader.relations {powerId: {attitude {word, level, asOf, source, note}, treaties [{id, type, with, since, terms, status, note}], envoy, lastContact, dealings[]}}` (visible); `state.leader.realm {outbox [...letters to Earth], duels [...], rejected [...]}`.
+
+### The month
+
+- `leader:resolve:before`: sections "The leader's realm (districts)" and "Relations (hidden)" (true attitudes, letters due on Earth), and one `REALM ORDER n: …` order-context line per structured order (flagged `NOT POSSIBLE` when the game would refuse it).
+- Reply: optional `world.districts [{district, power, action, registry, secret, justified}]` and `world.diplomacy [{power, about, answer, treaty, letter, terms, reason, text, quotaChange, shift}]` (inside `world`, so `normalizeResolution` keeps them).
+- `leader:resolve:after`: the game applies the leader's own orders from their status (the model never moves the leader's ground, except a pending duel's `win`), validates other powers' changes (reach, Earth, home ground, lawless, one per district, at most 6), records answers, charges costs, applies honour costs (broken treaty: people −3, backer −3/−8, renown −5; force without just cause: people −2, backer −4), notes everything in the month's history notes, adds registry notices as intel.
+- Person mode: `world:before` adds a Territory section; `world:after` (model turns) applies `reply.districts` the same way.
