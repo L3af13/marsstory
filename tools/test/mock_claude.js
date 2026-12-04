@@ -96,6 +96,7 @@
       reports: seats.map((x, i) => ({ seat: x.seat, text: `OPENING-REPORT ${x.seat}: all is in order, ${x.name} says, more or less.`, items: i === 1 ? [{ about: "Phlegra Montes", kind: "incident", text: "Corvane and Qilian crews are squaring up on the glacier line.", where: "Phlegra Montes" }] : [] })),
       letters: [{ from: "The backer", text: "OPENING-LETTER: keep the fuel flowing.", earth: true }],
       envoys: [], seeds: ["HIDDEN-SEED-OPENING the treasurer is frightened"], scenes: [],
+      decrees: [{ label: "Meet the yard crews", text: "DECREE-OPENING: meet the yard crews at shift change." }, { label: "Check the scrubber stacks", text: "DECREE-OPENING: have the scrubber stacks checked tonight." }],
     };
   }
   function leaderResolve(p) {
@@ -136,6 +137,7 @@
         envoys: [{ from: "Envoy of the Accord", text: `ENVOY-${M}: the Accord wishes to talk about Phlegra.` }],
       },
       seeds: [`HIDDEN-SEED-CANARY ${M} the liaison is writing to Earth`],
+      decrees: [{ label: `Answer the ${M} letter`, text: `DECREE-${M}: answer the backer's letter in full.` }, { label: `Follow up ${M} reports`, text: `DECREE-${M}: follow up on the council's reports.` }],
       scenes: window.__leaderNoScene ? [] : [{ title: `A challenge at the store (${M})`, kind: "duel", setup: "A foreman blocks the store door and calls you out before witnesses over the ration cut.", where: col, who: [] }],
     };
   }

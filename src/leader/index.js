@@ -83,11 +83,12 @@ export function installLeader(ctx) {
     const s = ctx.state; if (!isLeader()) return;
     const { out } = await ctx.sample.jsonChecked(briefingPrompt({ state: s, canon: ctx.canon, extraSeats: extraSeats() }), { modelTier: "default", label: "The council gathers" }, (o) => briefingProblems(o, { state: ctx.state, extraSeats: extraSeats() }));
     if (!out || !Array.isArray(out.reports)) throw new StoryError("malformed", "The council's briefing came back garbled. Try again.");
-    const r = normalizeResolution({ chronicle: out.chronicle, briefing: { reports: out.reports, letters: out.letters, envoys: out.envoys }, seeds: out.seeds, scenes: out.scenes }, { orders: [], state: ctx.state, extraSeats: extraSeats() });
+    const r = normalizeResolution({ chronicle: out.chronicle, briefing: { reports: out.reports, letters: out.letters, envoys: out.envoys }, seeds: out.seeds, scenes: out.scenes, decrees: out.decrees }, { orders: [], state: ctx.state, extraSeats: extraSeats() });
     let intel = [];
     ctx.mutate((st) => {
       const L = st.leader;
       L.briefing = makeBriefing(st, { month: L.month, reports: r.reports, envoys: r.envoys, chronicle: r.chronicle, source: "model" });
+      L.suggested = { month: L.month, items: r.decrees };
       queueLetters(st, r.letters.map((l) => ({ ...l, earth: false })), { month: L.month });
       for (const l of L.pendingLetters) l.deliverAt = String(st.time).slice(0, 10);
       deliverLetters(st);
@@ -118,7 +119,7 @@ export function installLeader(ctx) {
   }
   const updateOrder = (id, text) => { const t = String(text || "").replace(/\s+/g, " ").trim().slice(0, LEADER_LIMITS.orderLen); ctx.mutate((s) => { const o = s.leader.orders.find((x) => x.id === id); if (o && t) o.text = t; }); };
   const removeOrder = (id) => ctx.mutate((s) => { s.leader.orders = s.leader.orders.filter((x) => x.id !== id); });
-  const decrees = () => { const v = colonyView(ctx.state); return v ? suggestDecrees(v, ctx.state, registry.decrees, { have: ctx.state.leader.orders.map((o) => o.decree).filter(Boolean) }) : []; };
+  const decrees = () => { const v = colonyView(ctx.state); return v ? suggestDecrees(v, ctx.state, registry.decrees, { have: ctx.state.leader.orders.map((o) => o.decree).filter(Boolean), recent: ctx.state.leader.recentDecrees || [], haveText: ctx.state.leader.orders.map((o) => o.text) }) : []; };
 
   // ---------------- the month: ONE combined call ----------------
   let ending = false;

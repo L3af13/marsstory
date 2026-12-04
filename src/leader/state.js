@@ -374,6 +374,8 @@ export function sanitizeLeader(v) {
   L.legitimacy = { people: clamp(N(O(x.legitimacy).people, 50)), backer: clamp(N(O(x.legitimacy).backer, 50)) };
   L.council = Object.fromEntries(Object.entries(O(x.council)).map(([k, id]) => [S(k, 30), S(id, 40)]).filter(([k, id]) => k && id));
   L.orders = A(x.orders).map((o) => ({ id: S(O(o).id, 40) || uid("o"), text: S(O(o).text, LEADER_LIMITS.orderLen), from: ["player", "decree", "carried"].includes(O(o).from) ? o.from : "player", ...(S(O(o).decree, 40) ? { decree: S(o.decree, 40) } : {}) })).filter((o) => o.text).slice(0, LEADER_LIMITS.orders);
+  L.suggested = x.suggested ? { month: S(O(x.suggested).month, 7), items: A(O(x.suggested).items).map((d) => ({ label: S(O(d).label, 60), text: S(O(d).text, 400) })).filter((d) => d.label && d.text).slice(0, 6) } : null;
+  L.recentDecrees = A(x.recentDecrees).map((d) => S(d, 80)).filter(Boolean).slice(0, 40);
   const b = O(x.briefing);
   L.briefing = x.briefing ? { month: S(b.month, 7), made: S(b.made, 20), source: b.source === "model" ? "model" : "rules", chronicle: S(b.chronicle, 2000),
     reports: A(b.reports).map((r) => ({ seat: S(O(r).seat, 30), personId: S(O(r).personId, 40), name: S(O(r).name, 80), title: S(O(r).title, 120), text: S(O(r).text, 1500), items: Math.max(0, Math.round(N(O(r).items))) })).slice(0, 12),

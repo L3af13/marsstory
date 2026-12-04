@@ -104,6 +104,7 @@ export const RESOLVE_FORMAT = `{"chronicle": "120-300 words, second person, past
    "letters": [{"from": "who wrote", "text": "the letter", "earth": true, "quotaChange": 0}],
    "envoys": [{"from": "power or person", "text": "what the envoy said or asked"}]},
  "seeds": ["hidden notes to yourself for next month: threads, schemes, consequences on the way"],
+ "decrees": [{"label": "3-6 words, imperative", "text": "the order in the leader's own voice, 1-2 sentences"}],
  "scenes": [{"title": "short", "kind": "duel|riot|negotiation|audience|inspection|crisis|other", "setup": "the situation at the moment the leader steps in, 40-90 words, second person", "where": "place", "who": ["names present"]}]}`;
 
 function leaderRules(state, month) {
@@ -133,6 +134,7 @@ THE BRIEFING FOR NEXT MONTH (the leader's main intel)
 - One report per council seat, in the member's own voice. Bias each report by that member's HIDDEN loyalty, competence and agenda: a disloyal security chief leaves things out, a frightened treasurer rounds the numbers up, an ambitious liaison flatters the backer. NEVER reveal the hidden numbers, true attitudes, agendas or secrets in any report, letter or chronicle: show them only through what the member chooses to say.
 - 0-2 "items" per report: things beyond the colony's own numbers (rival moves, threats, rumours, prices, people), as the member understands them. They become the leader's intel with the member's name.
 - Letters: 0-2. The backer's demands come from far away${state.leader.backer.earth ? " and are written on Earth (\"earth\": true; they arrive weeks late and wait out the Silence)" : ""}; "quotaChange" only for a backer raising or easing the deuterium quota (±${LEADER_LIMITS.quota}). Envoys: 0-2 from other powers, only if a power has reason to send one.
+- Decrees: 4-6 fresh suggested orders for the COMING month, grounded in this month's reports, letters, envoys, events, open threads and the colony's numbers, as the leader knows them. Vary them month to month; do not repeat an order the leader already gave unless it still needs doing; reveal nothing hidden.
 - Scenes: 0-${LEADER_LIMITS.scenes} personal moments the leader could play up close next (a duel challenge, a riot at the store, a tense negotiation, an audience), only when the month truly produced one.
 - The chronicle tells the month only as the leader knows it: their orders' results, what their council told them, what was public. Never the hidden world (other powers' secret moves, plans, clocks, hidden numbers).`;
 }
@@ -209,6 +211,7 @@ export function normalizeResolution(o, { orders, state, extraSeats = [] }) {
     letters: A(br.letters).slice(0, LEADER_LIMITS.letters).map((l) => O(l)).filter((l) => S(l.text)).map((l) => ({ from: S(l.from, 120) || state.leader.backer.name, text: S(l.text, 1200), earth: l.earth === true || l.earth === "true", quotaChange: Math.max(-LEADER_LIMITS.quota, Math.min(LEADER_LIMITS.quota, Math.round(N(l.quotaChange) * 10) / 10)) })),
     envoys: A(br.envoys).slice(0, LEADER_LIMITS.envoys).map((e) => O(e)).filter((e) => S(e.text)).map((e) => ({ from: S(e.from, 80) || "An envoy", text: S(e.text, 800) })),
     seeds: A(x.seeds).map((s) => S(s, 300)).filter(Boolean).slice(0, LEADER_LIMITS.seeds),
+    decrees: A(x.decrees).map((d) => O(d)).filter((d) => S(d.label) && S(d.text)).slice(0, 6).map((d) => ({ label: S(d.label, 60), text: S(d.text, 400) })),
     scenes: A(x.scenes).slice(0, LEADER_LIMITS.scenes).map((s) => O(s)).filter((s) => S(s.title) && S(s.setup)).map((s) => ({ title: S(s.title, 120), kind: S(s.kind, 30) || "other", setup: S(s.setup, 800), where: S(s.where, 80), who: A(s.who).map((w) => S(w, 80)).filter(Boolean).slice(0, 4) })),
     nudges: A(x.nudges),
     raw: x, // the whole reply: later stages read their own fields (L2: raw.court) defensively
@@ -222,6 +225,7 @@ export const BRIEFING_FORMAT = `{"chronicle": "80-200 words, second person: the 
  "letters": [{"from": "...", "text": "...", "earth": true, "quotaChange": 0}],
  "envoys": [{"from": "...", "text": "..."}],
  "seeds": ["hidden notes to carry into the first resolution"],
+ "decrees": [{"label": "3-6 words, imperative", "text": "the order in the leader's own voice, 1-2 sentences"}],
  "scenes": []}`;
 export function briefingPrompt({ state, canon, extraSeats = [] }) {
   const L = state.leader; const w = state.world;
@@ -232,6 +236,7 @@ RULES
 - One report per council seat, in each member's own voice, biased by their HIDDEN loyalty, competence and agenda. Never reveal the hidden numbers, true attitudes, agendas or secrets: show them only through what each member chooses to say or leave out.
 - Report "items" (0-2 each) are things beyond the colony's own numbers: rivals, threats, rumours, people, prices. Keep them canon and plausible for ${fmtDate(state.time)}.
 - Canon holds: the Air Rule, rare guns, blades, honour customs, travel times, Earth months away (letters late; nothing during the Silence).
+- Decrees: 4-6 fresh suggested orders for the COMING month, grounded in this month's reports, letters, envoys, events, open threads and the colony's numbers, as the leader knows them. Vary them month to month; do not repeat an order the leader already gave unless it still needs doing; reveal nothing hidden.
 - 0-1 letters from the backer${L.backer.earth ? " (from Earth, about matters months old)" : ""}; 0-1 envoys.
 
 CANON DIGEST

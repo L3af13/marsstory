@@ -113,6 +113,7 @@ export function applyResolution(st, r, { month, key, geo, rand = Math.random }) 
   // ---- outcomes, history, carried orders ----
   L.history.push({ month, chronicle: r.chronicle, outcomes: r.outcomes.map(({ n, text, status, reason }) => ({ n, text, status, reason })), legitimacy: { ...L.legitimacy }, deltas: { ...d, groups: undefined, legitimacy: { people: lg.people, backer: lg.backer }, net: books.net }, notes });
   if (L.history.length > 24) L.history.splice(0, L.history.length - 24);
+  L.recentDecrees = A(L.orders).map((o) => o.decree).filter(Boolean).slice(0, 40);
   L.orders = r.outcomes.filter((o) => o.status === "ongoing").map((o) => ({ id: uid("o"), text: o.text, from: "carried" })).slice(0, 12);
   // ---- scenes: this month's are now resolved; new ones are offered ----
   for (const sc of L.scenes) if (!sc.fed && sc.status !== "playing") { sc.fed = true; if (sc.status === "offered") sc.status = "set aside"; }
@@ -135,6 +136,7 @@ export function applyResolution(st, r, { month, key, geo, rand = Math.random }) 
   queueLetters(st, r.letters, { month });
   deliverLetters(st);
   L.briefing = makeBriefing(st, { month: key, reports: r.reports, envoys: r.envoys, chronicle: "", source: "model" });
+  L.suggested = { month: key, items: r.decrees || [] };
   const ri = reportIntel(r.reports, st, { asOf: end, month: key });
   L.truth.push(...ri.truth); if (L.truth.length > 60) L.truth.splice(0, L.truth.length - 60);
   const envoyIntel = r.envoys.map((e) => ({ about: e.from, kind: "news", text: `Envoy: ${e.text}`.slice(0, 400), source: "told", reliability: 0.7, asOf: end, where: L.colony }));

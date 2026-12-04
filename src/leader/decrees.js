@@ -27,10 +27,25 @@ export function coreDecrees(v) {
   return out;
 }
 
-/** 4-6 decrees from all generators, the most pressing first, without the ones already ordered. */
-export function suggestDecrees(view, state, generators = [], { have = [] } = {}) {
+/** 4-6 decrees: the storyteller's fresh suggestions for this month first (written from this month's
+ * reports, letters and events), then urgent rule-based ones and those from later stages; the generic
+ * fillers only top the list up. Decrees already ordered this month or last month are left out. */
+export function suggestDecrees(view, state, generators = [], { have = [], recent = [], haveText = [] } = {}) {
   const all = [];
+  const L = (state && state.leader) || {};
+  const sug = L.suggested && L.suggested.month === L.month ? L.suggested.items || [] : [];
+  sug.forEach((d, i) => { if (d && d.label && d.text) all.push({ id: `story-${L.month}-${i}`, label: d.label, text: d.text, weight: 20 - i, story: true }); });
   for (const g of [coreDecrees, ...generators]) { try { for (const d of g(view, state) || []) if (d && d.id && d.label && d.text) all.push(d); } catch (e) { console.warn("decree generator failed", e); } }
-  const seen = new Set(), used = new Set(have);
-  return all.filter((d) => !seen.has(d.id) && seen.add(d.id) && !used.has(d.id)).sort((a, b) => (b.weight || 1) - (a.weight || 1)).slice(0, 6);
+  const seen = new Set(), used = new Set(have), last = new Set(recent);
+  const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const texts = new Set(haveText.map(norm));
+  const pool = all.filter((d) => !seen.has(d.id) && seen.add(d.id) && !used.has(d.id) && !texts.has(norm(d.text)) && (d.story || !last.has(d.id)))
+    .sort((a, b) => (b.weight || 1) - (a.weight || 1));
+  const strong = pool.filter((d) => d.story || (d.weight || 1) >= 3);
+  const fill = pool.filter((d) => !(d.story || (d.weight || 1) >= 3));
+  const picked = strong.slice(0, 6);
+  // rotate the generic fillers by month so they change even in quiet months
+  const m = Number(String(L.month || "").replace("-", "")) || 0;
+  for (let k = 0; picked.length < 4 && k < fill.length; k++) picked.push(fill[(m + k) % fill.length]);
+  return picked;
 }
