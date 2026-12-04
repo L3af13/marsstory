@@ -51,7 +51,9 @@ export const VEHICLES_CSS = `
 .vh-crel { font-size: 12.5px; color: var(--mute); }
 .vh-hist { margin-top: 10px; }
 @media (max-width: 640px) {
-  .vh-list { grid-template-columns: minmax(0, 1fr); }
+  .vh-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .vh-row { padding: 8px 10px; gap: 6px; }
+  .vh-summary { font-size: 16px; }
   .vh-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .vh-add { width: 100%; }
 }

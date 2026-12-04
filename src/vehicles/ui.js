@@ -1,7 +1,8 @@
 // Vehicle screens: the Vehicles panel on the leader's Colony dashboard (own colony only: fleetView) with a
 // small order builder, and the "Your vehicle" card on the Character tab in person mode (visibleVehicle).
 // Everything from saves or the storyteller goes in as text through h().
-import { h, mount } from "../core/esc.js";
+import { h } from "../core/esc.js";
+import { fmtDate } from "../core/dates.js";
 import { attClass } from "../ui/story.js";
 import * as V from "../rules/vehicles.js";
 import { fleetView, orderEnv } from "./leader.js";
@@ -97,7 +98,7 @@ export function vehicleCard(ctx) {
   const v = visibleVehicle(s); if (!v) return null;
   return h("section.card.vh-card", { dataset: { vehicle: v.type } },
     h("div.vh-card-head", null,
-      h("div", null, h("div.kicker", null, "Your vehicle"), h("h3.vh-vname", null, v.name), h("div.sub-id", null, `${v.className}${v.since ? ` · crewed since ${v.since}` : ""}`)),
+      h("div", null, h("div.kicker", null, "Your vehicle"), h("h3.vh-vname", null, v.name), h("div.sub-id", null, `${v.className}${v.since ? ` · crewed since ${fmtDate(v.since, { short: true })}` : ""}`)),
       h("span.vh-stamp." + (v.lost ? "broken" : v.condition), null, v.lost ? "Lost" : COND_WORD[v.condition] || v.condition)),
     v.what ? h("p.small.muted", null, `${v.what} ${v.role}`) : null,
     h("div.kicker.mt", null, "Crew"),

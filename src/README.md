@@ -226,3 +226,24 @@ Installed right after `installLeader` (`installRealm`). Uses only L1's extension
 - Reply: optional `world.districts [{district, power, action, registry, secret, justified}]` and `world.diplomacy [{power, about, answer, treaty, letter, terms, reason, text, quotaChange, shift}]` (inside `world`, so `normalizeResolution` keeps them).
 - `leader:resolve:after`: the game applies the leader's own orders from their status (the model never moves the leader's ground, except a pending duel's `win`), validates other powers' changes (reach, Earth, home ground, lawless, one per district, at most 6), records answers, charges costs, applies honour costs (broken treaty: people −3, backer −3/−8, renown −5; force without just cause: people −2, backer −4), notes everything in the month's history notes, adds registry notices as intel.
 - Person mode: `world:before` adds a Territory section; `world:after` (model turns) applies `reply.districts` the same way.
+
+## Vehicles (`src/rules/vehicles.js`, `src/vehicles/`)
+
+Installed after the leader stages, before the author's tools (`installVehicles`). Catalog: `canon/vehicles.json` → `data/vehicles.json` (classes from the bible's "Industry and vehicles", assignments, conditions, colony defaults, rules), loaded at boot into `ctx.rules.vehicles.setCatalog()`. Landers and dropships stay spacecraft.
+
+| File | What |
+| --- | --- |
+| `rules/vehicles.js` | pure: `parseVehicles()` (canon strings), `seedColony()` / `ensureFleets()` / `sanitizeFleet()`, `settle()` (invariants), `capacities()`, `wear()`, `selfMaintain()`, `assess()` (ratios + summary lines), `applyEffects()` (the formula, OPEN_QUESTIONS "Vehicles"), structured orders (`parseOrder`, `decreeOf`, `checkOrder`, `orderText`, `quote`, `repairPlan`, `earthDelivery`), `cleanReply()` / `applyReply()` (the storyteller's clamps), `applyWorld()` (other colonies) |
+| `vehicles/leader.js` | `fleetView()` (the ONLY UI source: the leader's own colony), `leaderSection()` (≈1.2 KB), `contextLine()`, `applyVehicleMonth()`, `progressJobs()`, `applyOrders()`, `worldWear()`, `vehicleDecrees()`, `ownMarkers()` |
+| `vehicles/person.js` | `jobVehicle()`, `storyName()`, `makeVehicle()`, `personSection()` (≈0.4 KB), `applyTurnVehicle()`, `visibleVehicle()`, `sanitizeVehicle()` |
+| `vehicles/ui.js`, `styles.js`, `index.js` | the Vehicles panel (Colony tab, `registerPanel`, with an order builder), "Your vehicle" (Character tab), CSS, installer and `ctx.vehicles` |
+
+State:
+- `state.world.colonies[c].vehicles [{type, count, condition {new, worn, patched, broken}, assigned {ice, hauling, patrol, construction, survey, lift, transport, idle, repair}, stormRated?}]` and `.fleet {v, base {ice, hauling, patrol, deuterium}, hired[], unparsed[], repairs[], deliveries[], builds[], lent[], log[]}` for every major colony, HIDDEN except the leader's own. Seeded on `game:started`, on load when missing.
+- `state.player.vehicle {name, type, condition, crew [personId], notes, since, source, lost?, history[]}` (person mode).
+
+Leader month: decree ids `veh:move|repair|buy|build|lend|rent|sell:<type>:<n>[:…]` (≤ 40 chars). `leader:resolve:before` adds "Vehicles (the leader's own fleet)" and one `VEHICLE ORDER n: …` context line per order (`NOT POSSIBLE` flagged). The reply may carry top-level `vehicles {losses, damaged, salvage}` (read from `result.raw`, clamped) and `world.vehicles [{colony, type, n, why}]` (|n| ≤ 2, never the leader's colony). `leader:resolve:after`: scheduled jobs → orders by status (partial = half) → the storyteller's changes → other colonies → wear (all fleets) → effects on the colony; notes go to the month's history; carried copies of applied orders are dropped; "seen" intel markers (`Your road train (…)`, `Your crawlers on the ice`, `Your patrol`) are refreshed.
+
+Person mode: `world:before` adds a one-line "Vehicles (hidden)" section, `world:after` applies `reply.vehicles` and wear. `turn:before` creates the vehicle when the job implies one (old saves: on load if the story mentions the machine, else at the next turn) and adds "Your vehicle (optional reply field)"; the reply's `vehicle` (passed raw by `story/check.js normalizeTurn`) is applied on `turn:after`.
+
+Edits outside the folders: `main.js` (data + PHASES), `rules/index.js`, `story/check.js` (`vehicle`), `ui/character.js` (the card), `ui/app.js` (refresh no longer throws restoring focus on a number input), `tools/gen-data.js`, `tools/test/mock_claude.js` (one delimited vehicles block).

@@ -29,7 +29,6 @@ export function characterTab() {
             ...row("Offices in the line", officeLines(ctx.state).filter((o) => o.name !== p.name).map((o) => `${o.name}: ${o.text}`).join(" · ")),
             ...row("Inherited", Array.isArray(p.possessions) ? p.possessions.map(String).join(" · ") : ""),
             ...row("Looks", p.appearance), ...row("Manner", p.personality), ...row("History", p.history))),
-        vehicleCard(ctx),
         h("section.card", null,
           h("div.kicker", null, "Purse"),
           h("div.money", null, h("div", null, h("span.big", null, fmtMarks(s.marks)), h("span.cap", null, "marks")), h("div", null, h("span.big.warn", null, fmtMarks(s.debt)), h("span.cap", null, "debt owed"))),
@@ -41,7 +40,8 @@ export function characterTab() {
           h("div.kicker", null, "Skills"),
           ...Object.entries(p.skills).map(([k, v]) => meter(k, v, 20, { cls: "skill" })),
           h("div.kicker.mt", null, "Blade"),
-          meter("Blade skill", p.blade, 20, { cls: "skill", note: `Style: ${p.bladeStyle}` }))));
+          meter("Blade skill", p.blade, 20, { cls: "skill", note: `Style: ${p.bladeStyle}` })),
+        vehicleCard(ctx)));
     },
   };
 }

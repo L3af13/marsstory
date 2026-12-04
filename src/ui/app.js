@@ -41,7 +41,7 @@ export function createApp({ root, ctx, saves, engine, store, hooks, caps }) {
     mount(root, h("div.game", null, header(), panel));
     const t = getTab(app.tab);
     try { t.render(panel, ctx); } catch (e) { console.error(e); mount(panel, h("p.notice.err", null, "This section failed to draw.")); }
-    if (aid) { const n = document.getElementById(aid); if (n) { n.focus({ preventScroll: true }); if (sel && n.setSelectionRange) n.setSelectionRange(...sel); } }
+    if (aid) { const n = document.getElementById(aid); if (n) { n.focus({ preventScroll: true }); if (sel && sel[0] != null && n.setSelectionRange) { try { n.setSelectionRange(...sel); } catch { /* number inputs have no selection */ } } } }
   }
   store.subscribe(() => { if (app.screen === "game") app.refresh(); });
   ctx.ui.refresh = app.refresh;

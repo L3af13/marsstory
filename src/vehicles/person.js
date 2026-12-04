@@ -8,7 +8,7 @@ import * as V from "../rules/vehicles.js";
 
 const A = (v) => (Array.isArray(v) ? v : []);
 const O = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-const S = (v, n = 200) => (typeof v === "string" ? v : v == null ? "" : String(v)).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+const S = (v, n = 200) => (typeof v === "string" ? v : v == null ? "" : String(v)).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const CONDS = ["new", "worn", "patched", "broken"];
 
 // job -> the machine it puts you on (and the words that name it in a custom job's text)

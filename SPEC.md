@@ -406,3 +406,9 @@ Both are out of character. Neither changes what the character knows.
 - An Ask button beside Send opens a short Q&A panel. Answers are brief, in plain out-of-character language, cite where the knowledge comes from ("you saw it", "Marcus told you", "station news, 3 days old"), say plainly when the character doesn't know and may suggest how to find out, without inventing facts.
 - The prompt holds only what the character knows: their sheet, journal, chronicle, recent scenes, people as they appear, intel with source and age, place and date, and common knowledge from the canon digest. Never the hidden world, the storyteller's facts, hidden person fields or nudges.
 - Quick tier. No time passes and nothing changes except the question history (the last 30) and, on "Pin to journal", a journal line "Noted: …".
+
+## 16. Vehicles (added)
+
+- Ground and air vehicles from the bible (crawlers, tunnel borers, road trains, rovers, thrummers, tiltrotors, skyhooks, hoppers; landers and dropships remain spacecraft) are tracked per major colony in `state.world.colonies[c].vehicles` (hidden), seeded from each colony's canon "Vehicles" string.
+- A leader sees their own fleet on the Colony tab (count, condition, jobs, a capacity summary) and gives structured orders: reassign, repair, buy (yards at Corvane Arcadia and Utopia, or Earth by convoy), build (own yard), lend, rent, sell. The fleet's ice and hauling capacity bounds deuterium, water and haulage costs; machines wear monthly, harder in storm season; the monthly call may report clamped losses and salvage. The leader's own road trains, crawlers and patrols appear on the Mars map as seen markers.
+- In person mode a character whose job crews a machine has "Your vehicle" on the Character tab (name, condition, crew from the circle); turn replies may change it. Details in src/README.md "Vehicles".

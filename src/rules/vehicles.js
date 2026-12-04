@@ -287,8 +287,7 @@ export function assess(col) {
   const cap = capacities(list);
   const ratio = { ice: base.ice > 0 ? r2(cap.ice / base.ice) : null, hauling: base.hauling > 0 ? r2(cap.hauling / base.hauling) : null, patrol: base.patrol > 0 ? r2(cap.patrol / base.patrol) : null };
   const lines = [];
-  const crawlersNeeded = base.ice > 0 ? Math.ceil(base.ice) : 0;
-  if (ratio.ice != null && ratio.ice < 0.9) lines.push({ k: "ice", sev: 3, text: `Ice output is limited by crawlers: the ice crews work at ${Math.round(ratio.ice * 100)}% of what the refineries were built for (about ${crawlersNeeded} sound crawlers needed on the ice).` });
+  if (ratio.ice != null && ratio.ice < 0.9) lines.push({ k: "ice", sev: 3, text: `Ice output is limited by crawlers: the ice crews bring in ${Math.round(ratio.ice * 100)}% of what the refineries need.` });
   if (ratio.hauling != null && ratio.hauling < 0.8) lines.push({ k: "hauling", sev: 2, text: `Hauling is short (${Math.round(ratio.hauling * 100)}%): freight waits, and haulage has to be hired.` });
   const broken = list.reduce((s, e) => s + e.condition.broken - Math.min(e.condition.broken, e.assigned.repair), 0);
   if (broken) lines.push({ k: "broken", sev: 2, text: `${broken} broken machine${broken > 1 ? "s" : ""} waiting for the shop.` });

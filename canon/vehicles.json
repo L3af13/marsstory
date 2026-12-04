@@ -38,9 +38,9 @@
   { "id": "repair", "label": "Repair", "verb": "in the shop", "what": "being overhauled" }
  ],
  "conditions": [
-  { "id": "new", "label": "New", "factor": 1, "wear": 0.03 },
-  { "id": "worn", "label": "Worn", "factor": 0.9, "wear": 0.05 },
-  { "id": "patched", "label": "Patched", "factor": 0.75, "wear": 0.09 },
+  { "id": "new", "label": "New", "factor": 1, "wear": 0.02 },
+  { "id": "worn", "label": "Worn", "factor": 0.9, "wear": 0.035 },
+  { "id": "patched", "label": "Patched", "factor": 0.75, "wear": 0.07 },
   { "id": "broken", "label": "Broken", "factor": 0, "wear": 0 }
  ],
  "wealth": {
