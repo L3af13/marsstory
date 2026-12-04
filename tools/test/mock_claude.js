@@ -10,7 +10,7 @@
   function reply(input) {
     const p = text(input);
     window.__prompts.push(p);
-    if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return leaderResolve(p); // leader mode: the combined monthly call
+    if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return courtMock(p, leaderResolve(p)); // L2: courtMock adds the court field // leader mode: the combined monthly call
     if (p.includes("YOU WRITE THE FIRST COUNCIL BRIEFING OF A MARS LEADER GAME")) return leaderBriefing(p); // leader mode: the first briefing
     if (p.includes("YOU ARE THE WORLD ENGINE")) return worldReply(p); // Phase 2
     if (p.includes("YOU ANSWER OUT-OF-CHARACTER QUESTIONS")) return askReply(p); // the Ask panel
@@ -134,6 +134,25 @@
       scenes: window.__leaderNoScene ? [] : [{ title: `A challenge at the store (${M})`, kind: "duel", setup: "A foreman blocks the store door and calls you out before witnesses over the ration cut.", where: col, who: [] }],
     };
   }
+  // ---- BEGIN L2 court block (leader mode stage L2): the combined call's optional "court" field ----
+  // Court actions arrive as ORDER CONTEXT lines "- court action [id] type (order n): ...". Their orders are
+  // "done" (window.__courtStatus overrides); investigations return the rules' finding (window.__courtFind
+  // overrides); duels fought get an outcome (window.__courtDuel, default "won"). window.__courtReply is
+  // merged into the field; window.__courtFigure makes the treasurer quote a wrong treasury figure.
+  function courtMock(p, out) {
+    const lines = [...p.matchAll(/^- court action \[([\w-]+)\] (\w+) \(order (\d+)\): ([^\n]*)$/gm)].map((m) => ({ id: m[1], type: m[2], n: +m[3], text: m[4] }));
+    window.__courtCalls = (window.__courtCalls || 0) + 1;
+    for (const o of out.orders) if (lines.some((c) => c.n === o.n)) o.status = window.__courtStatus || "done";
+    const actions = lines.map((c) => {
+      const rule = ((/The rules' finding: (\w+)/.exec(c.text) || [])[1] || "nothing").toLowerCase();
+      return { id: c.id, result: `COURT-RESULT ${c.type}: so it was done.`, ...(c.type === "investigate" ? { found: window.__courtFind || rule } : {}) };
+    });
+    const duels = [...p.matchAll(/^- court duel \[([\w-]+)\]/gm)].map((m) => ({ id: m[1], outcome: window.__courtDuel || "won", dead: [] }));
+    out.court = { actions, ...(duels.length ? { duels } : {}), ...(window.__courtReply || {}) };
+    if (window.__courtFigure) { const r = (out.briefing.reports || []).find((x) => x.seat === "treasury"); if (r) r.items = [{ about: "The treasury", kind: "news", text: "The treasury is healthy, I promise you.", where: "", figure: { stat: "treasury marks", reported: 1 } }]; }
+    return out;
+  }
+  // ---- END L2 court block ----
   // ---- Phase 2: schema-valid world-turn replies, with canaries that must never reach the DOM ----
   function worldReply(p) {
     const M = (/SIMULATE MONTH: (\d{4}-\d{2})/.exec(p) || [])[1] || "?";
