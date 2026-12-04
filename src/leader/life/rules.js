@@ -154,7 +154,8 @@ export function titleDecision(state, cand) {
   else if (family ? !rule.family : !rule.bonded) { passes = false; reason = kind === "house" ? "The House passes its seat by blood, and the heir is not of it." : `${who.replace(/^./, (c) => c.toUpperCase())} does not hand the office to an oath-sworn companion.`; }
   else if (lb < rule.backer) { passes = false; reason = `${L.backer?.name || "The backer"} no longer trusted the line (confidence ${lb}, needs ${rule.backer}).`; }
   else if (lp < rule.people) { passes = false; reason = `The people of ${L.colony} would not have the heir (acceptance ${lp}, needs ${rule.people}).`; }
-  else reason = `${rule.text.replace(/^./, (c) => c.toUpperCase())}: the title passes.`;
+  else reason = `${rule.text}.`;
+  reason = reason.replace(/^./, (c) => c.toUpperCase());
   return { passes, kind, klass, reason, rule: rule.text };
 }
 

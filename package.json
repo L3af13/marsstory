@@ -7,7 +7,7 @@
   "scripts": {
     "gen": "node tools/gen-data.js",
     "build": "node tools/build.js",
-    "test": "node tools/build.js && node tools/test/test_rules.mjs && node tools/test/test_text.mjs && node tools/test/test_orbits.mjs && node tools/test/test_world.mjs && node tools/test/test_life.mjs && node tools/test/test_ships.mjs && node tools/test/test_intel.mjs && node tools/test/test_author.mjs && node tools/test/test_leader.mjs && python3 tools/test/test_phase1.py && python3 tools/test/test_phase2.py && python3 tools/test/test_phase3.py && python3 tools/test/test_phase4.py && python3 tools/test/test_ships.py && python3 tools/test/test_declutter.py && python3 tools/test/test_nudge_ask.py && python3 tools/test/test_leader.py"
+    "test": "node tools/build.js && node tools/test/test_rules.mjs && node tools/test/test_text.mjs && node tools/test/test_orbits.mjs && node tools/test/test_world.mjs && node tools/test/test_life.mjs && node tools/test/test_ships.mjs && node tools/test/test_intel.mjs && node tools/test/test_author.mjs && node tools/test/test_leader.mjs && node tools/test/test_transitions.mjs && python3 tools/test/test_phase1.py && python3 tools/test/test_phase2.py && python3 tools/test/test_phase3.py && python3 tools/test/test_phase4.py && python3 tools/test/test_ships.py && python3 tools/test/test_declutter.py && python3 tools/test/test_nudge_ask.py && python3 tools/test/test_leader.py && python3 tools/test/test_transitions.py"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"

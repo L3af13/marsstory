@@ -22,6 +22,8 @@ const A = (v) => (Array.isArray(v) ? v : []);
 const O = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const N = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthWord = (m) => { const [y, mo] = String(m || "").split("-").map(Number); return y && mo ? `${MONTHS[mo - 1]} ${y}` : String(m || ""); };
 const day = (iso) => String(iso || "").slice(0, 10);
 const findByName = (st, name) => { const n = String(name || "").toLowerCase(); return n ? Object.values(st.people).find((q) => q.name.toLowerCase() === n) : null; };
 
@@ -94,7 +96,7 @@ export function archiveOffice(st, { end, name, to, keepCouncil = false }) {
     months: A(L.history).slice(-6).map((h) => ({ month: h.month, chronicle: S(h.chronicle, 600) })), council: Object.entries(L.council).map(([seat, id]) => ({ seat, name: st.people[id]?.name || "" })) }].slice(-6);
   // the council's last reports become memories; the dashboard and reports go with the office
   const b = L.briefing;
-  if (b && A(b.reports).length) for (const r of b.reports.slice(0, 6)) st.journal.push({ t: st.time, text: `Remembered from the last council (${b.month}): ${r.name}, ${r.title}: ${S(r.text, 180)}` });
+  if (b && A(b.reports).length) for (const r of b.reports.slice(0, 6)) st.journal.push({ t: st.time, text: `Remembered from the last council (${monthWord(b.month)}): ${r.name}, ${r.title}: ${S(r.text, 180)}` });
   st.chronicle.push({ from: L.since, to: when, text: `${name || st.player.name} held ${L.colony} as ${L.title} from ${L.since} to ${when} (${L.turns} month${L.turns === 1 ? "" : "s"} of council) and ${end}.${A(L.history).length ? " Last month in office: " + S(L.history[L.history.length - 1].chronicle, 600) : ""}` });
   if (!keepCouncil) for (const [seat, id] of Object.entries(L.council)) {
     const q = st.people[id]; if (!q) continue;
@@ -177,9 +179,9 @@ export function applyFall(st, { removal, reply, canonPeople = [], knownPlace = (
   const end = END_WORD[removal.how] || "removed";
   const r = reply || {};
   const to = addElapsed(st.time, { days: clamp(Math.round(N(r.elapsedDays, 3)), 1, 30) });
-  st.time = to;
   archiveOffice(st, { end, to: from });
   const holder = installHolder(st, removal.successor, { colony, power, canonPeople, since: from });
+  st.time = to;
   if (removal.by && removal.by !== holder.name) { const q = findByName(st, removal.by); if (q) q.knownFacts = [...A(q.knownFacts), `Had a hand in your fall (${end}).`].slice(-12); }
   toPerson(st);
   const p = st.player;
