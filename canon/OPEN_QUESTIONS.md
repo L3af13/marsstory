@@ -44,3 +44,14 @@ Game rules, not canon. Change them here first if canon decides otherwise.
 - **Legitimacy.** Starting values (notables 55 people / 62 backer; custom leaders by background) and the danger line (either side under 20) are game rules.
 - **Council seat fills.** Wei Lanfang as Zhao Ming's security chief, Zhao Ming as Wei's ministry liaison, Daniel Reyes as Julian Corvane's Accord liaison, Kwame Asante at Sol Nascente's security, Ana Clara Ferreira / Tomás Ribeiro-Okeke as each other's liaison, Priya Raghunathan / Leila Mansour at the Concord lease, Arjun Khatri on Bustani's life support: read from their canon roles, not stated as council seats. Every other member is generated.
 - **Custom leaders displace the canon holder** of the same office for that game (the prompt keeps them alive and in canon, sidelined or serving elsewhere).
+
+## The court placeholders (`src/leader/court/`)
+
+Game rules, not canon. Change them here first if canon decides otherwise.
+
+- **Optional seats.** The bible names a spymaster and an Undercurrent contact as optional seats; their titles ("Spymaster", "Undercurrent contact") and focus lines are invented.
+- **Court numbers.** How loyalty and ambition drift (legitimacy, rewards, oaths, dismissals), the odds that a rival power buys a discontented member, plot kinds (conspire, embezzle, leak, defect) and their clocks (2-4 months), embezzlement of 3-8% of the treasury a month, and the odds of an investigation finding something (leader's Intrigue, marks spent, the investigator's loyalty) are game rules.
+- **Rewards and inquiries.** 500 / 2,000 / 5,000 marks; inquiries 1,000 (quiet) or 3,000 (thorough) marks.
+- **Refusing a challenge.** The bible says refusing is social death for a house; the game costs the leader 4 legitimacy with the people and 2 with the backer. Saints decline at no cost among their own. A challenge left unanswered at the month's end is fought off-stage by the champion if the terms allow, else counts as refused.
+- **A ripe conspiracy** surfaces as a challenge to yield, for the leadership. What losing it means (removal) is for stage L4.
+

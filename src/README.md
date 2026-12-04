@@ -152,3 +152,28 @@ Installed after Phase 4 and before the author's tools (`installLeader`): its `ga
 - **L4 transitions**: switch `state.mode` and build or drop `state.leader` (`makeLeader`, `ensureColonyEconomy`, `seatCouncil`); `leader:month` for removal; `character:died` / `succession:done` for the title passing to an heir. The Story tab is visible in leader mode only while `state.leader.scene` is set; core `engine.startGame(player, {setup, circle: false})` and `ctx.game.start(player, {setup, circle, tab, opening})` start games in any mode; `ctx.game.addMode({id, kicker, label, blurb, start})` adds a title-screen choice.
 
 Core changes for leader mode: `schema.js` (`mode`, `leader`), `migrate.js` (`sanitizeLeader`, intel `by`), `intel.js` (`by`), `engine.startGame` options, `app.js` (title modes, `ctx.game`), `story.js` (visibility, scene banner, no skip-ahead for leaders), `wizard.js` (`variant`), `world/index.js` (no world turn on `time:advanced` in leader mode), `author/` (leader hooks; Ask reads `leaderKnowledge()`; Ctrl+/ on leader screens).
+
+## Leader mode, stage L2: the court (`src/leader/court/`, SPEC §14)
+
+Installed right after `installLeader` (`installCourt` in `PHASES`; needs `ctx.leader`).
+
+| File | What |
+| --- | --- |
+| `rules.js` | pure: the record (`makeCourt`, `sanitizeCourt`, `ensureCourt`), `visibleCourt()` (the ONLY source for the Court tab), action texts and checks, `courtPrompt()` (report bias, court rules, `COURT_FORMAT`, per-action order context, pre-rolled investigation findings), `normalizeCourt()`, `resolveActions()`, `applyCourtReply()`, `driftMonth()` (drift, subornation, plots, betrayals), `checkFigures()` (report figures vs the leader's own ledgers), `challenge()` / `decline()` / `duelSection()` |
+| `index.js` | installer, hooks, `ctx.court` |
+| `ui.js`, `styles.js` | the Court tab (order 8) and its dialogs; injected CSS |
+
+### State
+
+`state.leader.court` (survives `sanitizeLeader()`; re-sanitised on `save:loaded`): `{v, tenure {personId: date}, actions [pending business: {id, type: appoint|dismiss|reward|oath|investigate|marriage|champion, seat, personId, name, marks, depth, a, b, orderId, month}], done [{id, type, month, status, line}], events [court record: {id, month, t, kind, personId, title, text, brief}], perceived {personId: {matched, wrong}}, checked [], champion {personId, name, since}|null, marriages [{id, a, b {personId, name, house}, month, status}], oaths {personId: date}, rewards {personId: marks}, duels [{id, sceneId, by, byId, against, againstId, toward: leader|other, terms {to: first blood|yield|death, stakes, champions}, fighter: leader|champion, status: pending|fighting|fought|declined, outcome, month}], candidates [personId], hidden {plots [{id, personId, kind: conspire|embezzle|leak|defect, clock, max, power, started, exposed}], suborned {personId: powerId}}}`. Everything except `hidden` is what the leader knows. Members' hidden numbers stay on the person (`court`, `trueAttitude`, `agenda`, `secrets`); forged candidates are `forged: false` (never in the Forge tab, whose dossier shows secrets) with `courtCandidate`, and keep only their public face in `forge {backstory, reputation}`. `state.leader.truth` may now carry `bent {reported, true, omitted}`. Optional seats live in `leader/data.js` `OPTIONAL_SEATS` (never seated at the start; `councilList()` titles them).
+
+### Flow
+
+- Court business: `ctx.court.queue(action)` → an order line (`ctx.leader.addOrder`, `from: "decree"`, `decree: "court:<id>"`) + the structured action. Decrees `court-<reward|investigate|oath>-<seat>` (from `registerDecrees`) become actions at resolution.
+- `leader:resolve:before`: unanswered challenges lapse (the champion fights off-stage, or it counts as refused), section "The court (hidden)" (`courtPrompt`), one order-context line per action (`- court action [id] type (order n): …`) and per duel (`- court duel [id] …`).
+- The combined reply may carry `court` (`COURT_FORMAT`); L1's `normalizeResolution` now passes the whole reply as `result.raw`. `leader:resolve:after`: `applyCourtReply` → `resolveActions` (by each order's outcome; ongoing business follows the carried order) → the storyteller's duels, betrayals, challenges → `driftMonth` → events, journal, intel.
+- `leader:briefing`: report figures about the leader's own colony are checked against the ledgers (perceived reliability; a mismatch is a court-record entry); this month's revelations, betrayals and challenges become briefing sections (`Court: …`).
+- Duels: `ctx.court.fight(duelId, "leader"|"champion")` → `ctx.leader.playScene`; `turn:before` adds "The duel" (terms, fighters' blades); `ctx.leader.endScene` is wrapped to settle the duel. Saints decline (no scene).
+
+`ctx.court`: `view()`, `queue(action)` → `{action}|{error}`, `cancel(id)`, `findCandidate(seatId|"champion")` → person id, `adoptCanon(name)`, `challenge(personId, terms)`, `fight(duelId, fighter)`, `decline(duelId)`, `decrees()`, `queueDecree(id)`, `known()`, `household()`, `canonChampions()`, `candidates()`, `investigator(personId)`, `seats()`.
+

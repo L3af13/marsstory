@@ -304,7 +304,7 @@ It returns:
 - **Doctrine breaches** (Torch Rule and Scar doctrine) are flagged like breaches of the Air Rule. A breach that is deliberate and has a stated cause becomes a major public event.
 - **Intel** may carry a public ship record, `ship {name, class, owner}`. Secret ships, such as Q-ships, exist only in `state.world` until their cover is leaked.
 
-## 14. Phase 5: Leader mode (stage L1 built: setup, council, briefing, orders, the combined monthly call, Colony dashboard, scenes; see src/README.md)
+## 14. Phase 5: Leader mode (stage L1 built: setup, council, briefing, orders, the combined monthly call, Colony dashboard, scenes; stage L2 built: the court; see src/README.md)
 
 This is a second way to play inside the same app, with the same saves and the same world engine. It stays centred on a person, but at the scale of a colony, in the style of Pax Historia. It is open-ended: there is no victory screen.
 
@@ -365,6 +365,13 @@ Briefing, Orders (with projects), Colony (the dashboard), Realm (the map), Court
 - The colony's numbers live in `state.world.colonies[colony]` (with `economy` and `projects`); the ruler's state in `state.leader`. Only the own colony is ever shown.
 - End month makes ONE call: orders + the world turn for every other power + next month's briefing, letters, envoys and scenes. It sets `world.lastTurn`, so Phase 2's monthly turn never runs twice; in leader mode Phase 2 runs no world turn of its own.
 - Hooks `leader:resolve:before`, `leader:resolve:after`, `leader:briefing`, `leader:month`; registries for decrees, dashboard panels and seats (src/README.md).
+
+### Stage L2 as built: the court
+
+- A Court tab (after Colony): every seat with its holder, apparent manner, time in office and how reliable their reports have seemed (only from figures the leader could check against their own ledgers and discrepancies an investigation exposed); vacant seats; the optional spymaster and Undercurrent seats; the household (spouse, heir, children) and marriages; the champion; challenges; a court record.
+- Court business (appoint, with "find someone" through the forge; dismiss; reward in marks; demand an oath; investigate; arrange a marriage; name a champion) is queued as ordinary order lines and settled by the month's one combined call, by each order's outcome.
+- Hidden court life each month: loyalty and ambition drift, rival powers buy the discontented, plots (conspire, embezzle, leak, defect) tick on a hidden clock and betray when ripe. Betrayals that surface reach the briefing, the journal and intel. Each member's report bias is passed to the combined call; what they bend is kept in the hidden truth record, for investigations.
+- Duels: a challenge (from a ripe conspiracy, the storyteller, or the leader) is a scene with its terms; the leader or the champion fights; refusing costs legitimacy, except for Saints, who decline duels.
 
 ### Cost and prerequisite
 
