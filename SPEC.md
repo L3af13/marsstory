@@ -366,6 +366,11 @@ Briefing, Orders (with projects), Colony (the dashboard), Realm (the map), Court
 - End month makes ONE call: orders + the world turn for every other power + next month's briefing, letters, envoys and scenes. It sets `world.lastTurn`, so Phase 2's monthly turn never runs twice; in leader mode Phase 2 runs no world turn of its own.
 - Hooks `leader:resolve:before`, `leader:resolve:after`, `leader:briefing`, `leader:month`; registries for decrees, dashboard panels and seats (src/README.md).
 
+### Stage L3 as built (territory and relations)
+
+- Districts live in `state.world.districts` (seeded from `canon/holdings.json` / the atlas); the public registry record is shown, surveys and secret plans of other powers never. The Mars tab gains a Realm layer and district cards with Survey / Claim / Outpost / Road / Contest orders; a Relations tab lists every power as the envoys read them, with treaties, envoys, gifts, demands and letters to Earth.
+- Orders are structured (decree ids) and settled by the game from the combined call's statuses; other powers act on districts through optional `world.districts` changes, validated for reach and canon. Treaty answers come in `world.diplomacy`. Details in src/README.md.
+
 ### Cost and prerequisite
 
 - **Cost:** about one large call per month, plus scenes.

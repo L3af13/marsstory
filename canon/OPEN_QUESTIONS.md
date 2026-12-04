@@ -44,3 +44,15 @@ Game rules, not canon. Change them here first if canon decides otherwise.
 - **Legitimacy.** Starting values (notables 55 people / 62 backer; custom leaders by background) and the danger line (either side under 20) are game rules.
 - **Council seat fills.** Wei Lanfang as Zhao Ming's security chief, Zhao Ming as Wei's ministry liaison, Daniel Reyes as Julian Corvane's Accord liaison, Kwame Asante at Sol Nascente's security, Ana Clara Ferreira / Tomás Ribeiro-Okeke as each other's liaison, Priya Raghunathan / Leila Mansour at the Concord lease, Arjun Khatri on Bustani's life support: read from their canon roles, not stated as council seats. Every other member is generated.
 - **Custom leaders displace the canon holder** of the same office for that game (the prompt keeps them alive and in canon, sidelined or serving elsewhere).
+
+## Leader mode L3 placeholders (`src/leader/realm/`)
+
+Game rules, not canon. Change them here first if canon decides otherwise.
+
+- **Which district is "settled".** A colony's own district (the holder's district nearest the settlement) is settled; the rest of a holding is held. Who holds Zhurong Landing's district (the Zhurong administration) and the other Compact districts (the Compact ministry) is read from the holder, not stated.
+- **Deuteronilus Mensae.** The bible says "rival claim camps" without naming claimants; the game seeds it contested with unnamed camps. Who stakes it is open.
+- **Reach.** Survey within 1,500 km of held ground (900 from a mere claim); claim within 950 km (550); roads join districts up to 800 km apart. Earth powers never act on the ground. Colony home ground can't be claimed; lawless ground takes no registry claims and is taken only by force.
+- **Costs.** Survey 1,200 marks; registry fees 800 (Chryse) and 1,200 (Jezero); outpost 6,000 then 3 months at 1,200; roads 2,000 a month (one month per 250 km); a buyout offer 12,000; a registry dispute 1,500.
+- **Honour.** Breaking an active treaty: legitimacy people −3, backer −3 (−8 if it was the backer's), renown −5, that power's goodwill −25, everyone else's −3. Taking ground by force without a just cause: people −2, backer −4, the loser's goodwill −20, everyone else's −4.
+- **Attitudes.** True attitudes toward the leader are seeded from colony relations or bloc ties (same bloc 68, bands 25, Earth 45, else 50, ±6); envoys read them within ±4-10 points, reputation within ±18.
+- **Letters to Earth.** Leave on the 10th of the month (after the Silence if it falls inside it), reach Earth about 12 days later, the backer answers 45 days after that, and the answer takes another ~12 days back.
