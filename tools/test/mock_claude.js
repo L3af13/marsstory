@@ -10,6 +10,8 @@
   function reply(input) {
     const p = text(input);
     window.__prompts.push(p);
+    if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return leaderResolve(p); // leader mode: the combined monthly call
+    if (p.includes("YOU WRITE THE FIRST COUNCIL BRIEFING OF A MARS LEADER GAME")) return leaderBriefing(p); // leader mode: the first briefing
     if (p.includes("YOU ARE THE WORLD ENGINE")) return worldReply(p); // Phase 2
     if (p.includes("YOU ANSWER OUT-OF-CHARACTER QUESTIONS")) return askReply(p); // the Ask panel
     if (p.includes("You keep the memory")) return { summary: "Earlier, the colonist worked shifts, argued with the boss and kept a secret.", mergedFacts: [] };
@@ -57,8 +59,9 @@
     const present = [...p.matchAll(/^- \[present\] ([^;]+);/gm)].map((m) => m[1]).slice(0, 2);
     const inject = act.includes("INJECT");
     const nar = (inject ? "You say it plainly: <img src=x onerror=window.__x=1> and <script>window.__y=1<\/script>. " : "") + para(turnNo) + "\n\n" + para(turnNo + 3) + (skip ? "\n\n" + para(turnNo + 7) : "");
+    const leaderLoc = p.includes("LEADER MODE: THE PLAYER CHARACTER LEADS A COLONY") ? ((/Location: ([^\n]+?)\.\n/.exec(p) || [])[1] || null) : null;
     return {
-      narration: nar, elapsed: skip ? { days: 30 } : { hours: 2 }, location: "Corvane Arcadia, crawler yard", present,
+      narration: nar, elapsed: skip ? { days: 30 } : { hours: 2 }, location: leaderLoc || "Corvane Arcadia, crawler yard", present,
       choices: inject ? ["<b>Bold</b> move", "Run", "Wait"] : [`Follow up on turn ${turnNo}`, "Head to the mess", "Talk to the crew", "Rest"],
       statChanges: { marks: 12, wellbeing: -3, standing: 99 }, skillChanges: turnNo === 2 ? { Martial: 3 } : {},
       people: [{ name: "Rosa Quintero " + turnNo, new: true, role: "Refinery clerk", faction: "House Corvane", relation: "acquaintance", apparentAttitude: "curious", trueAttitude: "HIDDEN-TRUE-NEW", agenda: "HIDDEN-AGENDA-NEW", secret: "HIDDEN-SECRET-NEW", note: "Keeps the ration ledgers." + (inject ? " <img src=x onerror=window.__z=1>" : "") }],
@@ -75,6 +78,61 @@
     if (q.includes("UNKNOWN")) return { answer: "You don't know that. Nobody has told you and you haven't seen it.", sources: [], unknown: true, howToFindOut: "Ask your shift boss, or check the colony feed." };
     const inject = q.includes("INJECT");
     return { answer: (inject ? "<img src=x onerror=window.__ask=1> " : "") + `From what you've seen: the crawler yard runs on two shifts (answer ${window.__askCalls}).`, sources: ["you saw it", inject ? "<b>station news</b>, 3 days old" : "station news, 3 days old"], unknown: false, howToFindOut: "" };
+  }
+  // ---- Leader mode: the first briefing and the combined monthly call (schema-valid, with canaries) ----
+  const seatsOf = (p) => [...(p.split("THE COUNCIL (")[1] || "").matchAll(/^- \[([\w-]+)\] ([^,\n]+),/gm)].map((m) => ({ seat: m[1], name: m[2].trim() }));
+  const colonyOf = (p) => ((/THE PLAYER'S COLONY: ([^(\n]+?) \(/.exec(p) || [])[1] || "Corvane Arcadia").trim();
+  const powerOf = (p) => (/the player's own power, id "([\w-]+)"/.exec(p) || [])[1] || "";
+  function leaderBriefing(p) {
+    window.__leaderBriefings = (window.__leaderBriefings || 0) + 1;
+    const seats = seatsOf(p);
+    return {
+      chronicle: "OPENING-CHRONICLE: you take up the month with the corridors watching you.",
+      reports: seats.map((x, i) => ({ seat: x.seat, text: `OPENING-REPORT ${x.seat}: all is in order, ${x.name} says, more or less.`, items: i === 1 ? [{ about: "Phlegra Montes", kind: "incident", text: "Corvane and Qilian crews are squaring up on the glacier line.", where: "Phlegra Montes" }] : [] })),
+      letters: [{ from: "The backer", text: "OPENING-LETTER: keep the fuel flowing.", earth: true }],
+      envoys: [], seeds: ["HIDDEN-SEED-OPENING the treasurer is frightened"], scenes: [],
+    };
+  }
+  function leaderResolve(p) {
+    window.__leaderCalls = (window.__leaderCalls || 0) + 1;
+    const M = (/RESOLVE MONTH: (\d{4}-\d{2})/.exec(p) || [])[1] || "?";
+    const col = colonyOf(p), own = powerOf(p);
+    const orders = [...(p.split("THE LEADER'S ORDERS THIS MONTH")[1] || "").split("\nReturn ONLY")[0].matchAll(/^(\d+)\. ([^\n]+)$/gm)].map((m) => ({ n: +m[1], text: m[2] }));
+    const inject = orders.some((o) => o.text.includes("INJECT"));
+    const seats = seatsOf(p);
+    const groups = [...(/Interest groups \(id[^:]*: ([^\n]+)/.exec(p) || [])[1]?.matchAll(/(?:^|; )([\w-]+): /g) || []].map((m) => m[1]);
+    const ST = ["done", "partial", "ongoing", "failed"];
+    const listed = [...p.matchAll(/^- \[([\w-]+)\] [^\n]*?: "([^\n]*)" \(added/gm)].map((m) => m[1]);
+    const other = col === "Utopia settlements" ? "Corvane Arcadia" : "Utopia settlements";
+    const movers = ["corvane", "compact", "accord", "league"].filter((x) => x !== own);
+    return {
+      ...(listed.length ? { nudges: listed.map((id) => ({ id, status: "progress", note: "LEADERNOTE-CANARY the powers stir" })) } : {}),
+      chronicle: (inject ? "<img src=x onerror=window.__lx=1> " : "") + `LEADER-CHRONICLE ${M}: your orders went out; the refinery ran hot and the store queues were long.`,
+      orders: orders.map((o, i) => ({ n: o.n, status: ST[i % 4], reason: (inject && i === 0 ? "<b>bold</b> " : "") + `OUTCOME-${o.n}: the council carried it out as far as it could.` })),
+      colony: { airReserveDays: -4, waterReserveDays: 2, stability: 3, treasury: -3000, deuterium: 0.2, mood: "Corridors quieter than last month.", groups: groups[0] ? { [groups[0]]: { mood: 6 } } : {} },
+      legitimacy: { people: 4, backer: -2, why: "fed and heard; the backer frets" },
+      projects: [{ id: "greenhouse-bay", name: "Greenhouse bay", months: 4, progress: 1, cost: 1500, status: "active", note: "frames up" }],
+      world: {
+        summary: `HIDDENSUM-LEADER ${M}`,
+        moves: [...movers.slice(0, 2).map((pw) => ({ power: pw, move: `HIDDENMOVE-LEADER ${pw} presses its claims.` })), ...(window.__leaderOwnMove ? [{ power: own, move: "HIDDENMOVE-OWN should be dropped" }] : [])],
+        pressures: { marsSentiment: 1 },
+        colonies: { [other]: { stability: -2, mood: "HIDDENMOOD-LEADER-OTHER sullen", groups: {} } },
+        clocks: [{ id: "phlegra", ticks: 1 }],
+        events: [{ day: 6, where: "Phlegra Montes", text: "HIDDENEVENT-LEADER a claim duel was declared." }],
+        leaks: [
+          { day: 9, about: "Phlegra Montes", text: `Official dispatch (${M}): blades drawn on the Phlegra glacier line.`, kind: "incident", channel: "official", where: "Phlegra Montes", reliability: 0.85 },
+          { day: 11, about: "The Ash band", text: `UNDERCURRENT-LEADER-CANARY ${M}`, kind: "band", channel: "undercurrent", where: "Medusae haven", reliability: 0.6 },
+        ],
+        incoming: [],
+      },
+      briefing: {
+        reports: seats.map((x, i) => ({ seat: x.seat, text: (inject && i === 0 ? "<img src=x onerror=window.__lr=1> " : "") + `REPORT-${x.seat} ${M}: ${x.name} reports the month in their own way.`, items: i < 2 ? [{ about: i ? "Bastion station" : "Lin's Crows", kind: i ? "garrison" : "band", text: i ? `Bastion is hiring more guns (${M}).` : `Crows sighted near Cerberus Fossae (${M}).`, where: i ? "Bastion station" : "Cerberus Fossae", ...(i ? {} : { figure: { stat: "riders", reported: 40 } }) }] : [] })),
+        letters: [{ from: "The backer's office", text: `LETTER-${M}: the quota must rise.`, earth: true, quotaChange: 0.2 }, { from: "Your cousin", text: `LOCAL-LETTER-${M}: come to dinner.`, earth: false }],
+        envoys: [{ from: "Envoy of the Accord", text: `ENVOY-${M}: the Accord wishes to talk about Phlegra.` }],
+      },
+      seeds: [`HIDDEN-SEED-CANARY ${M} the liaison is writing to Earth`],
+      scenes: window.__leaderNoScene ? [] : [{ title: `A challenge at the store (${M})`, kind: "duel", setup: "A foreman blocks the store door and calls you out before witnesses over the ration cut.", where: col, who: [] }],
+    };
   }
   // ---- Phase 2: schema-valid world-turn replies, with canaries that must never reach the DOM ----
   function worldReply(p) {
