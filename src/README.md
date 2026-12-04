@@ -103,3 +103,52 @@ Installed last in `PHASES` (`installAuthor`). State: `state.nudges` and `state.a
 - **Ask** `state.asks` `[{id, t, q, answer, sources[], unknown, howToFindOut, pinned}]`, capped at 30. `askPrompt()` reads only: the player sheet (numbers the Character tab shows), journal, chronicle, the last 6 story entries, people through `visiblePerson()`, intel with source and age, place and date, and common knowledge (canon digest, public place data, public figures). Never `state.world`, `state.facts`, hidden person fields or nudges. Quick tier, `jsonChecked` with one repair retry; no hooks, no time; only `state.asks` changes (and the journal on "Pin to journal": `"Noted: …"`).
 - `ctx.author`: `openNudges()`, `openAsk()`, `activeCount()`, `add({text, timing, strength, scope})` → `{nudge}|{error}`, `cancel(id)`, `ask(question)` → answer or `{error}`, `pin(askId)`. Ctrl+/ opens Ask on the Story screen.
 - UI: `drawer()` in `ui/components.js` (side panel; bottom sheet under 640 px), appended to `document.body` so story redraws don't touch it.
+
+## Leader mode, stage L1 (`src/leader/`, SPEC §14)
+
+Installed after Phase 4 and before the author's tools (`installLeader`): its `game:started` handler runs after Phase 2 has seeded the world.
+
+| File | What |
+| --- | --- |
+| `data.js` | the ten major colonies as a leader holds them (`COLONIES`: power id, forces, backer, canon leader options, canon seat fills, starting treasury/debt, quota share), `SEATS` / `FAMILY_SEATS`, `LEADER_BACKGROUNDS` (wizard variant), `LEADER_LIMITS` (monthly clamps) |
+| `state.js` | pure: `makeLeader()`, `ensureColonyEconomy()`, `budget()`, `chain()` / `chainStep()`, clamps, `updateProjects()`, `seatCouncil()`, `councilList()`, `colonyView()` (the ONLY dashboard source), `sanitizeLeader()` |
+| `prompts.js` | pure: `briefingPrompt()` (first briefing), `resolvePrompt()` (the combined monthly call), `RESOLVE_FORMAT`, `resolveProblems()` (one repair retry), `normalizeResolution()`, `rulesBriefing()` (no storyteller) |
+| `apply.js` | pure: `applyResolution()` (world turn via `world/turn.js` `applyWorldTurn`, colony deltas, chain, books, projects, legitimacy, outcomes, briefing, letters, scenes, chronicle, +1 month), `leaderProfile()`, `reportIntel()`, `deliverLetters()` |
+| `decrees.js`, `knowledge.js` | decree suggestions; `leaderKnowledge()` / `visibleCouncil()` (what the leader legitimately knows: used by Ask) |
+| `ui.js`, `styles.js`, `index.js` | setup screen, Briefing (order 5) / Orders (6) / Colony (7) tabs, scene banner; injected CSS; installer and `ctx.leader` |
+
+### Ownership of state
+
+- `state.mode`: `"person"` (default; old saves) or `"leader"`. `state.leader` is `null` in person mode.
+- The leader's colony numbers live in `state.world.colonies[colony]` (single source of truth; hidden for every other colony): Phase 2 `stats` plus `stats.waterReserveDays`, `stats.powerPct`, `economy {treasury, debt, quota, income, spending}`, `projects [{id, name, months, progress, cost, status: active|done|stalled|abandoned, started, finished?, note}]`. Only `colonyView(state)` reads them for the UI, and only for the leader's own colony.
+- `state.leader` (ruler, not colony): `{v, colony, power, title, since, backer {id, name, earth}, notable, background, displaced[], month: "YYYY-MM" (being played), turns, seeded, legitimacy {people, backer}, council {seatId: personId}, orders [{id, text, from: player|decree|carried, decree?}], briefing {month, made, source: model|rules, chronicle, reports [{seat, personId, name, title, text, items}], envoys [{from, text}], extra [{title, by, text}]}, letters [{id, from, text, sent, arrived, earth}], history [{month, chronicle, outcomes [{n, text, status, reason}], legitimacy, deltas, notes}], scenes [{id, month, title, kind, setup, where, who, status: offered|playing|played|set aside, outcome, fed}], scene {id, logStart, startedAt}|null}` plus HIDDEN bookkeeping never rendered: `pendingLetters [{…, deliverAt, quotaChange}]`, `seeds []`, `truth [{month, by, about, apparent, reliability, figure?}]` (what a report bent: for later scandals). Unknown fields added by later stages survive `sanitizeLeader()`.
+- Council members are ordinary `state.people` entries (`ring: "circle"`, `seat`, `relation: "council: …"`) with HIDDEN `court {competence 1-10, loyalty 0-100, ambition 0-100}`, `trueAttitude`, `agenda`, `secrets`. The UI shows them only through `visibleCouncil()` (seat, title, name, apparent manner) or `visiblePerson()`.
+- Intel items may carry `by` (who reported it: the council member's name). Report items are `source: "report"` with reliability from competence only; disloyalty lowers only the hidden `truth` record.
+
+### The monthly call (one per month)
+
+`End month` → `leader:resolve:before` → `world:before` (with `leader: true`) → ONE `sample.jsonChecked(resolvePrompt(...))` (one repair retry) → `applyResolution` in one `mutate` (sets `world.lastTurn = key` first-class, so Phase 2 never runs that month) → intel → `world:after` (`source: "leader"`; the author's world handler ignores it) → `leader:resolve:after` → `time:advanced` (`reason: "leader"`; Phase 2's handler only delivers pending intel in leader mode) → `leader:briefing` → `leader:month` → autosave. Reply format: `RESOLVE_FORMAT` in `prompts.js` (`chronicle`, `orders [{n, status, reason}]`, `colony` deltas, `legitimacy {people, backer, why}`, `projects`, `world` = Phase 2 `WORLD_FORMAT` for every OTHER power, `briefing {reports, letters, envoys}`, `seeds`, `scenes`, optional `nudges`). The player's power never gets world moves and its colony is stripped from `world.colonies`. Prompt ≈ 47 KB with the full canon digest (powers trimmed to 3 goals, 160-char plans, 2 recent moves).
+
+### Hooks (leader mode)
+
+| Hook | Payload | When / use |
+| --- | --- | --- |
+| `leader:resolve:before` | `{month, key, state, orders, addPromptSection(title, text), addOrderContext(text)}` | Before the combined call. Sections go before the orders (≤ 6000 chars each); order context lines go under the orders. L2: court intrigues; L3: districts and relations sections. |
+| `leader:resolve:after` | `{month, key, result, state}` | After the month was applied. `result` is the normalised reply (read extra fields from it defensively: later stages may ask for their own fields in their prompt sections). |
+| `leader:briefing` | `{month, state, briefing, addSection({title, by, text})}` | After a new briefing is installed (first briefing and every month). Sections show on the Briefing tab (≤ 8). |
+| `leader:month` | `{month, key, state, legitimacy, notes}` | Last, after the save is current. L4: removal when `legitDanger()`, mode transitions. |
+
+### Registries (`ctx.leader`)
+
+- `registerDecrees(fn)`: `fn(view, state) => [{id, label, text, weight?}]`; `suggestDecrees()` merges and shows the top 4-6.
+- `registerPanel({id, title, order, render(el, ctx, view)})`: extra cards on the Colony tab (render with `h()` only; `view` is `colonyView()`).
+- `registerSeat({id, title, short?, role?, focus?})`: an extra council seat (spymaster, Undercurrent contact). New games seat it; `councilList(state, extraSeats)` lists it; the prompts ask for its report. L2 also owns appoint/dismiss (write `state.leader.council` and the person's `court`).
+- Also: `view()`, `council()`, `addOrder(text, {from, decree})`, `updateOrder`, `removeOrder`, `decrees()`, `endMonth()` (busy-wrapped), `resolveMonth()` (raw), `playScene(id)`, `setAside(id)`, `endScene()`, `start({colony, notableName | draft})`, `wizardVariant(colony)`, `extraSeats()`.
+
+### Where later stages plug in
+
+- **L2 court**: `registerSeat`, `leader:briefing` sections, `leader:resolve:before` for intrigue context, `state.leader.truth` for scandal reveals, people's `court` numbers.
+- **L3 territory and relations**: districts belong in `state.world` (e.g. `world.districts {id: {stage: surveyed|claimed|held|settled, holder, …}}`) so they exist without a leader; the Realm view reads them through intel plus the leader's own holdings. Relations as the envoys read them go in `state.leader.relations` (visible) while the true attitudes stay in `world.pressures`. Prompt sections via `leader:resolve:before`; decrees (survey, claim, outpost, road) via `registerDecrees`; a Realm/Relations tab via `registerTab` with `visible: ctx.state?.mode === "leader"`.
+- **L4 transitions**: switch `state.mode` and build or drop `state.leader` (`makeLeader`, `ensureColonyEconomy`, `seatCouncil`); `leader:month` for removal; `character:died` / `succession:done` for the title passing to an heir. The Story tab is visible in leader mode only while `state.leader.scene` is set; core `engine.startGame(player, {setup, circle: false})` and `ctx.game.start(player, {setup, circle, tab, opening})` start games in any mode; `ctx.game.addMode({id, kicker, label, blurb, start})` adds a title-screen choice.
+
+Core changes for leader mode: `schema.js` (`mode`, `leader`), `migrate.js` (`sanitizeLeader`, intel `by`), `intel.js` (`by`), `engine.startGame` options, `app.js` (title modes, `ctx.game`), `story.js` (visibility, scene banner, no skip-ahead for leaders), `wizard.js` (`variant`), `world/index.js` (no world turn on `time:advanced` in leader mode), `author/` (leader hooks; Ask reads `leaderKnowledge()`; Ctrl+/ on leader screens).

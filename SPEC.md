@@ -149,6 +149,7 @@ Phase 1 must provide these so that Phases 2 to 4 can plug in without editing eac
   nudges: [ { id, text, timing: "soon"|"eventually", strength: "hint"|"firm", scope: "story"|"world",
               created, turn, status: "active"|"fulfilled"|"cancelled", note, bent, progress } ],   // private (§15)
   asks: [ { id, t, q, answer, sources: [], unknown, howToFindOut, pinned } ],                     // last 30 (§15)
+  mode: "person"|"leader", leader: null | { ... },             // SPEC §14; shape in src/README.md "Leader mode"
   settings: { tier: "default", showSuggestions: true }
 }
 ```
@@ -303,7 +304,7 @@ It returns:
 - **Doctrine breaches** (Torch Rule and Scar doctrine) are flagged like breaches of the Air Rule. A breach that is deliberate and has a stated cause becomes a major public event.
 - **Intel** may carry a public ship record, `ship {name, class, owner}`. Secret ships, such as Q-ships, exist only in `state.world` until their cover is leaked.
 
-## 14. Phase 5 (planned, not built): Leader mode
+## 14. Phase 5: Leader mode (stage L1 built: setup, council, briefing, orders, the combined monthly call, Colony dashboard, scenes; see src/README.md)
 
 This is a second way to play inside the same app, with the same saves and the same world engine. It stays centred on a person, but at the scale of a colony, in the style of Pax Historia. It is open-ended: there is no victory screen.
 
@@ -358,6 +359,12 @@ This is a second way to play inside the same app, with the same saves and the sa
 ### Screens
 
 Briefing, Orders (with projects), Colony (the dashboard), Realm (the map), Court, Relations and Chronicle. The Person-mode tabs are used for scenes.
+
+### Stage L1 as built
+
+- The colony's numbers live in `state.world.colonies[colony]` (with `economy` and `projects`); the ruler's state in `state.leader`. Only the own colony is ever shown.
+- End month makes ONE call: orders + the world turn for every other power + next month's briefing, letters, envoys and scenes. It sets `world.lastTurn`, so Phase 2's monthly turn never runs twice; in leader mode Phase 2 runs no world turn of its own.
+- Hooks `leader:resolve:before`, `leader:resolve:after`, `leader:briefing`, `leader:month`; registries for decrees, dashboard panels and seats (src/README.md).
 
 ### Cost and prerequisite
 
