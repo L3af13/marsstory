@@ -212,6 +212,7 @@ export function normalizeResolution(o, { orders, state, extraSeats = [] }) {
     scenes: A(x.scenes).slice(0, LEADER_LIMITS.scenes).map((s) => O(s)).filter((s) => S(s.title) && S(s.setup)).map((s) => ({ title: S(s.title, 120), kind: S(s.kind, 30) || "other", setup: S(s.setup, 800), where: S(s.where, 80), who: A(s.who).map((w) => S(w, 80)).filter(Boolean).slice(0, 4) })),
     nudges: A(x.nudges),
     raw: x, // the whole reply: later stages read their own fields (L2: raw.court) defensively
+    removal: x.removal && typeof x.removal === "object" ? O(x.removal) : null, // L4: raw; judged in src/leader/life/rules.js storyRemoval
   };
 }
 

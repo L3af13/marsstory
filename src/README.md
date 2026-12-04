@@ -177,3 +177,26 @@ Installed right after `installLeader` (`installCourt` in `PHASES`; needs `ctx.le
 
 `ctx.court`: `view()`, `queue(action)` → `{action}|{error}`, `cancel(id)`, `findCandidate(seatId|"champion")` → person id, `adoptCanon(name)`, `challenge(personId, terms)`, `fight(duelId, fighter)`, `decline(duelId)`, `decrees()`, `queueDecree(id)`, `known()`, `household()`, `canonChampions()`, `candidates()`, `investigator(personId)`, `seats()`.
 
+
+## Leader mode, stage L4: one continuous life (`src/leader/life/`)
+
+Installed right after `installLeader` (`installLeaderLife`; it uses `ctx.leader`).
+
+| File | What |
+| --- | --- |
+| `rules.js` | pure: `officeKind()` (house/bloc/company/elected/church), `REMOVAL` thresholds, `removalCheck()`, `removalHow()`, `storyRemoval()`, `removalAuthor()`, `chooseSuccessor()`, `TITLE_RULES` + `titleDecision()`, `normalizeOffice()`, `RISE_MIN` + `risePlausible()`, `riseLegitimacy()`, `currentHolder()`, `officeLines()` |
+| `transitions.js` | pure state changes inside `mutate`: `applyRise()`, `applyFall()`, `applyTitlePassed()`, `applyTitleLost()`, `archiveOffice()`, `seatFromCircle()`, `installHolder()`, `materializeSuccessor()` |
+| `prompts.js` | `officeSection()` (person turn:before), `removalSection()` (leader:resolve:before), `titleSection()` (Phase 4 bridging call), `fallPrompt()` / `fallProblems()` / `normalizeFall()` (the fall's ONE bridging call, mark `THE FALL FROM OFFICE`) |
+| `screens.js`, `styles.js`, `index.js` | the transition overlay (`.tr-screen`: rise, fall, fallen, title, name), CSS, installer and `ctx.leaderLife` |
+
+State added (all survive save/load; `sanitizeL4()` cleans them on `save:loaded`):
+- `state.leader.crisis {people, backer}` (consecutive months under the line), `warning` (shown on the Briefing), `rise {how, event, from, month}`, `removal {how, side, why, by, month, source, successor {name, title, canon, how, personId?, forged?}}|null` (pending fall: the screen reopens on load).
+- `state.meta.offices [{name, title, colony, from, to, end, how, months}]` (visible history), `state.meta.leaderArchive [{name, colony, title, since, to, end, legitimacy, months [{month, chronicle}], council [{seat, name}]}]` (no hidden bookkeeping).
+- `state.world.offices {colony: {holder, title, since, how}}` (who holds each office when it changed in this game; `currentHolder()` falls back to canon). `world.powers[id].leaders[0]` is kept in step.
+- Reply fields: person turn `office` (passed through raw by `story/check.js normalizeTurn`), monthly `removal` (passed through raw by `leader/prompts.js normalizeResolution`).
+
+Hooks emitted: `leader:rose {office, state}`, `leader:fell {office, removal, holder, state}`, `leader:title {passed, heir, holder, decision, state}`. The fall also emits `turn:before`/`time:advanced`/`turn:after` with kind/reason `"fall"`.
+
+`ctx.leaderLife`: `rules`, `screen`, `rise(office)`, `fall()`, `remove(how, why)` (force a removal), `titleNote(cand)` (used by Phase 4's confirm view). `ctx.leader.firstBriefing()` was added to L1's API for the rise.
+
+Edits outside the folder: `main.js` (PHASES), `story/check.js` (`office`), `leader/prompts.js` (`removal`), `leader/index.js` (`firstBriefing`), `ui/character.js` + `ui/journal.js` (office lines), `life/screens.js` (title note), `tools/test/mock_claude.js` (one delimited L4 block in `reply()`, one for `l4Office`/`l4Fall`).

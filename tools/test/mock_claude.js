@@ -10,7 +10,12 @@
   function reply(input) {
     const p = text(input);
     window.__prompts.push(p);
-    if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return courtMock(p, leaderResolve(p)); // L2: courtMock adds the court field // leader mode: the combined monthly call
+    // ---- L4 (leader mode: rise, fall, the title at death) ----
+    if (p.includes("THE FALL FROM OFFICE")) return l4Fall(p);
+    if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME") && (window.__l4Legit || window.__l4Removal)) { const o = leaderResolve(p); if (window.__l4Legit) o.legitimacy = window.__l4Legit; if (window.__l4Removal) o.removal = window.__l4Removal; return o; }
+    if (/THE PLAYER'S ACTION\n[^\n]*TAKEOFFICE/.test(p)) { const o = reply(p.replace("TAKEOFFICE", "take-office")); window.__prompts.pop(); return l4Office(p, o); }
+    // ---- end L4 ----
+        if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return courtMock(p, leaderResolve(p)); // L2: courtMock adds the court field // leader mode: the combined monthly call
     if (p.includes("YOU WRITE THE FIRST COUNCIL BRIEFING OF A MARS LEADER GAME")) return leaderBriefing(p); // leader mode: the first briefing
     if (p.includes("YOU ARE THE WORLD ENGINE")) return worldReply(p); // Phase 2
     if (p.includes("YOU ANSWER OUT-OF-CHARACTER QUESTIONS")) return askReply(p); // the Ask panel
@@ -185,6 +190,30 @@
       incoming: [{ where: home, text: `INCOMING-CANARY ${M}: a Corvane recruiter for the Phlegra line walks the yards.`, urgency: "medium" }],
     };
   }
+  // ---- L4 (leader mode: rise, fall, the title at death) ----
+  // TAKEOFFICE in an action: the turn reply also carries "office" for the player's home colony (the holder is read
+  // from the prompt's Office section). TAKEOFFICE-WEAK: the same claim with no story event (judged on standing).
+  function l4Office(p, o) {
+    window.__l4Office = (window.__l4Office || 0) + 1;
+    const home = ((/^Home colony: ([^\n]+)$/m.exec(p) || [])[1] || "Corvane Arcadia").trim();
+    const prev = ((/Who leads [^\n]+? now \(public knowledge\): ([^,\n]+)/.exec(p) || [])[1] || "").trim();
+    const weak = /TAKEOFFICE-WEAK/.test(p);
+    o.narration = (weak ? "" : `The yard crews of ${home} raise you on their shoulders; the hall votes before noon. `) + o.narration;
+    o.office = { colony: home, title: `First Voice of ${home}`, how: "election", event: weak ? "" : "The crews forced an assembly and the hall voted the old master out.", previous: { name: prev, fate: "ousted" } };
+    o.journal = weak ? o.journal : `Elected to lead ${home}.`;
+    return o;
+  }
+  function l4Fall(p) {
+    window.__l4Falls = (window.__l4Falls || 0) + 1;
+    const name = (/^Name: (.+)$/m.exec(p) || [])[1] || "you";
+    const council = [...(p.split("The council as it stood:\n")[1] || "").split("\n\n")[0].matchAll(/^- ([^,\n]+),/gm)].map((m) => m[1].trim());
+    const exile = window.__l4Exile || "";
+    return { narration: `FALL-SCENE for ${name}. ` + para(4) + "\n\n" + para(11) + (window.__l4Inject ? " <img src=x onerror=window.__fx=1>" : ""), elapsed: { days: 2 }, location: exile || "the lower corridors", present: council.slice(0, 1),
+      choices: ["Count who still stands with you", "Pack what is yours", "Walk the corridors one last time"], exiled: exile,
+      people: council.map((n, i) => ({ name: n, relation: i ? "former councillor" : "the one who turned on you", apparentAttitude: i ? "awkward" : "cold", trueAttitude: "HIDDEN-TRUE-FALL", agenda: "HIDDEN-AGENDA-FALL", secret: "HIDDEN-SECRET-FALL", note: `${n} watched you go.` })),
+      facts: ["The seals of office were handed over in the council chamber."], journal: "Walked out of the council chamber for the last time." };
+  }
+  // ---- end L4 ----
   const sample = async (input, opts = {}) => ({ text: JSON.stringify(reply(input)) });
   sample.json = async (input, opts = {}) => {
     const out = reply(input);
