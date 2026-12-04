@@ -20,6 +20,7 @@ import { install as installWorld } from "./world/index.js"; // Phase 2
 import { install as installMaps } from "./maps/index.js"; // Phase 3
 import { installLife } from "./life/index.js"; // Phase 4
 import { installLeader } from "./leader/index.js"; // Phase 5: leader mode (L1)
+import { installRealm } from "./leader/realm/index.js"; // Phase 5: leader mode L3 (territory and relations)
 import { installAuthor } from "./author/index.js"; // the author's tools: Nudges and Ask
 
 export const VERSION = "0.4.0";
@@ -89,6 +90,7 @@ const PHASES = [
   installMaps, // Phase 3: the maps
   installLife, // Phase 4: life, succession and the Forge
   installLeader, // Phase 5: leader mode (SPEC §14), stage L1; after the world (its game:started seeds first)
+  installRealm, // Phase 5: leader mode L3 (territory and relations); after the leader (uses ctx.leader)
   installAuthor, // Nudges and Ask (SPEC §15)
 ];
 

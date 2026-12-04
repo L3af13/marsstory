@@ -14,5 +14,8 @@ export function install(ctx) {
     id: "system", label: "System", order: 55, visible: (c) => !!c.state,
     render(el, c) { (system ||= createSystemMap()).render(el, c); },
   });
-  ctx.maps = { orbits, preload: () => loadAtlas().catch(() => null) };
+  // overlays: extra ground layers from later stages (Leader mode L3's Realm): {id, label, on, replaces?,
+  // visible(ctx), sig(ctx), paint(g, {DATA, s, k}), card?(district, {refresh}), tip?(district), legend?()}
+  const overlays = [];
+  ctx.maps = { orbits, preload: () => loadAtlas().catch(() => null), overlays, addOverlay: (o) => { if (o && o.id && typeof o.paint === "function" && !overlays.some((x) => x.id === o.id)) overlays.push(o); } };
 }

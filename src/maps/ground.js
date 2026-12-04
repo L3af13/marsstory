@@ -27,6 +27,11 @@ export function loadAtlas() {
 
 export function createGroundMap() {
   const layers = Object.fromEntries(LAYERS.map(([id, , on]) => [id, on]));
+  // overlays from later stages (ctx.maps.addOverlay): their own layer chips, paint, card section and tip
+  const allOv = () => ctxRef?.maps?.overlays || [];
+  const activeOv = () => allOv().filter((o) => { try { return o.visible(ctxRef); } catch { return false; } });
+  const ovOn = (o) => (o.id in layers ? layers[o.id] : (layers[o.id] = o.on !== false));
+  let ovKey = "";
   let vb = { x: 0, y: 0, w: 360, h: 180 }, DATA = null, G = {}, ctxRef = null, markers = [], notes = [], you = null, sel = null, sig = "", homed = false, loadErr = "", lastClusters = [];
 
   // ---------- DOM skeleton (built once; re-attached on every tab render) ----------
@@ -105,7 +110,19 @@ export function createGroundMap() {
     for (let x = 30; x < 360; x += 30) s("line", { x1: x, y1: 0, x2: x, y2: 180, stroke: "#ffd9c4", "stroke-opacity": ".12", "stroke-width": ".6", "vector-effect": "non-scaling-stroke", "stroke-dasharray": "2 4" }, G.grid);
     for (let y = 30; y < 180; y += 30) s("line", { x1: 0, y1: y, x2: 360, y2: y, stroke: "#ffd9c4", "stroke-opacity": y === 90 ? ".22" : ".12", "stroke-width": ".6", "vector-effect": "non-scaling-stroke", "stroke-dasharray": "2 4" }, G.grid);
     for (const id of ["zones", "hold", "reg", "grid", "rlab", "dlab"]) G[id].setAttribute("pointer-events", "none");
+    G.ov = {};
+    for (const o of allOv()) { G.ov[o.id] = s("g", { class: "gm-ov gm-ov-" + o.id, "pointer-events": "none" }); svg.insertBefore(G.ov[o.id], G.dist); }
+    paintOverlays();
     vis();
+  }
+  function paintOverlays() {
+    if (!DATA || !G.ov) return;
+    const act = activeOv();
+    for (const o of allOv()) {
+      const g = G.ov[o.id]; if (!g) continue;
+      while (g.firstChild) g.removeChild(g.firstChild);
+      if (act.includes(o) && ovOn(o)) { try { o.paint(g, { DATA, s, k: K() }); } catch (e) { console.warn("overlay failed", e); } }
+    }
   }
   function txt(g, x, y, str, size, weight, base = "middle") {
     return stext(g, x, y, str, { "font-size": size, "font-weight": weight, "text-anchor": "middle", "dominant-baseline": base, fill: "#fff", stroke: "#000", "stroke-width": size * 0.24, "paint-order": "stroke", "font-family": "Barlow, sans-serif", "pointer-events": "none" });
@@ -247,11 +264,14 @@ export function createGroundMap() {
     stext(g, tx, ty, "YOU", { "font-size": 12 * k, "font-weight": 700, "text-anchor": anchor, "dominant-baseline": "middle", fill: "#ff8a4c", stroke: "#0c0806", "stroke-width": 3 * k, "paint-order": "stroke", "font-family": "Barlow Condensed, sans-serif", "letter-spacing": ".16em" });
   }
   function vis() {
+    const act = activeOv();
+    const replaced = new Set(act.filter((o) => ovOn(o) && o.replaces).map((o) => o.replaces));
+    for (const o of allOv()) if (G.ov?.[o.id]) G.ov[o.id].style.display = act.includes(o) && ovOn(o) ? "" : "none";
     for (const [id] of LAYERS) {
       if (!G[id]) continue;
       if (id === "dist") G[id].style.strokeOpacity = layers[id] ? "" : "0";
       else if (id === "intel") G[id].style.display = layers.intel || layers.notes ? "" : "none";
-      else G[id].style.display = layers[id] ? "" : "none";
+      else G[id].style.display = layers[id] && !replaced.has(id) ? "" : "none";
     }
   }
 
@@ -293,12 +313,14 @@ export function createGroundMap() {
       const d = DATA.districts[sel.i], p = d.pf || {};
       highlight(d);
       const hold = d.o ? ownerName(d.o) : d.c == 1 ? "Contested" : d.c == 2 ? "Lawless (dustriders)" : "Unclaimed";
+      const ovCards = activeOv().filter((o) => o.card && ovOn(o)).map((o) => { try { return o.card(d, { refresh: () => { showCard(); paintOverlays(); } }); } catch (e) { console.warn("overlay card failed", e); return null; } }).filter(Boolean);
       const here = [...DATA.settlements.map((x) => ({ ...x, t: "Settlement" })), ...DATA.outposts.map((x) => ({ ...x, t: "Outpost" }))].filter((x) => hitAt(x.x, 90 - x.y) === d);
       const rg = DATA.regions.find((r) => r.n === d.r), rp = rg?.pf;
       body = [
         h("div.map-card-kind", null, h("span", null, "District"), h("span.map-stamp.public", null, "Public survey")),
         h("h2.map-card-title", null, d.n),
-        dl([["Region", d.r], ["Zone", d.z], ["Held by", hold], ["Terrain", d.t], ["Altitude", `${p.alt_mean} km (${p.alt_low} to ${p.alt_high})`], ["Air pressure", `≈${p.pressure} mbar`], ["Temperature", p.temp], ["Steep ground", `${p.steep}%`], ["Area", `${Number(d.a).toLocaleString("en-US")} km²`], ["Centre", `${fmtLat(d.y)}, ${fmtLon(d.x)}`]]),
+        ...ovCards,
+        dl([["Region", d.r], ["Zone", d.z], ovCards.length ? null : ["Held by", hold], ["Terrain", d.t], ["Altitude", `${p.alt_mean} km (${p.alt_low} to ${p.alt_high})`], ["Air pressure", `≈${p.pressure} mbar`], ["Temperature", p.temp], ["Steep ground", `${p.steep}%`], ["Area", `${Number(d.a).toLocaleString("en-US")} km²`], ["Centre", `${fmtLat(d.y)}, ${fmtLon(d.x)}`]]),
         h("div.map-rates", null, bar("Ice access", p.ice), bar("Ease of travel", p.travel), bar("Landing", p.landing), bar("Building", p.building), bar("Sunlight", p.solar), bar("Hostility", p.hostility, 5, true)),
         h("div.map-kv", null, h("b", null, "Resources"), h("p", null, p.resources), h("b", null, "Difficulties"), h("p", null, p.difficulties)),
         here.length ? h("p.map-here", null, here.map((x) => `${x.t}: ${x.n}`).join(" · ")) : null,
@@ -349,7 +371,8 @@ export function createGroundMap() {
     if (!ptrs.has(e.pointerId)) {
       const d = e.pointerType === "mouse" && !(e.target.closest && e.target.closest("g[role=button]")) ? pick(e) : null; hover(d);
       const mk = e.target.closest && e.target.closest("g[role=button]");
-      const label = mk ? mk.getAttribute("aria-label") : d ? d.n + (d.o ? " · " + ownerName(d.o) : "") : "";
+      const tipOv = d ? activeOv().find((o) => o.tip && ovOn(o)) : null;
+      const label = mk ? mk.getAttribute("aria-label") : d ? (tipOv ? tipOv.tip(d) : d.n + (d.o ? " · " + ownerName(d.o) : "")) : "";
       if (label && e.pointerType === "mouse") {
         const r = stage.getBoundingClientRect(); tip.textContent = label; tip.style.display = "block";
         tip.style.left = Math.max(6, Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6)) + "px"; tip.style.top = e.clientY - r.top + 16 + "px";
@@ -381,7 +404,8 @@ export function createGroundMap() {
 
   // ---------- side panel ----------
   function drawLayers() {
-    mount(layerBox, LAYERS.map(([id, label]) => h("button.map-chip", { type: "button", "aria-pressed": String(!!layers[id]), on: { click: (e) => { layers[id] = !layers[id]; e.currentTarget.setAttribute("aria-pressed", String(layers[id])); if (id === "intel" || id === "notes") { if (sel?.type === "cluster") closeCard(); else overlays(); drawIntelList(); } else vis(); } } }, label)));
+    const ovChips = activeOv().map((o) => h("button.map-chip.map-chip-ov", { type: "button", "aria-pressed": String(ovOn(o)), dataset: { layer: o.id }, on: { click: (e) => { layers[o.id] = !ovOn(o); e.currentTarget.setAttribute("aria-pressed", String(layers[o.id])); paintOverlays(); vis(); if (sel?.type === "dist") showCard(); drawLegend(); } } }, o.label));
+    mount(layerBox, ovChips, LAYERS.map(([id, label]) => h("button.map-chip", { type: "button", "aria-pressed": String(!!layers[id]), on: { click: (e) => { layers[id] = !layers[id]; e.currentTarget.setAttribute("aria-pressed", String(layers[id])); if (id === "intel" || id === "notes") { if (sel?.type === "cluster") closeCard(); else overlays(); drawIntelList(); } else vis(); } } }, label)));
   }
   function drawLegend() {
     const kinds = [...new Set(markers.map((m) => m.kind))];
@@ -392,7 +416,8 @@ export function createGroundMap() {
       h("div.map-leg-row", null, sw("incident", "fuzzy"), h("span", null, "Rumoured: dashed, with a rough area")),
       kinds.length ? h("div.map-leg-kinds", null, kinds.map((k) => h("span.map-leg-kind", null, sw(k, "point"), kindLabel(k)))) : null,
       DATA ? h("div.map-owners", null, Object.values(DATA.owners).map((o) => h("span.map-owner", null, h("i", { style: { background: o.color } }), o.label)),
-        h("span.map-owner", null, h("i.contested"), "Contested"), h("span.map-owner", null, h("i.lawless"), "Lawless")) : null);
+        h("span.map-owner", null, h("i.contested"), "Contested"), h("span.map-owner", null, h("i.lawless"), "Lawless")) : null,
+      activeOv().filter((o) => o.legend && ovOn(o)).map((o) => o.legend()));
   }
   function itemButton(m, onClick) {
     const [, col] = kindOf(m.kind); const v = s("svg", { viewBox: "-12 -12 24 24", width: 22, height: 22, "aria-hidden": "true" }); glyph(v, m.kind, 18, col);
@@ -431,9 +456,14 @@ export function createGroundMap() {
     const all = ctx.intel ? ctx.intel.markers("ground") : [];
     markers = all.filter((m) => m.pos && Number.isFinite(m.pos.lon) && Number.isFinite(m.pos.lat));
     notes = ctx.intel?.notes ? ctx.intel.notes() : [];
-    const nsig = JSON.stringify([markers.map((m) => [m.id, m.ageDays, m.asOf, m.history]), notes.map((m) => [m.id, m.asOf, m.history]), ctx.state?.player?.location, !!DATA]);
+    const act = activeOv();
+    const okey = act.map((o) => o.id).join(",");
+    const osig = act.map((o) => { try { return o.sig ? o.sig(ctx) : ""; } catch { return ""; } }).join("|");
+    const nsig = JSON.stringify([markers.map((m) => [m.id, m.ageDays, m.asOf, m.history]), notes.map((m) => [m.id, m.asOf, m.history]), ctx.state?.player?.location, !!DATA, okey, osig]);
     if (nsig === sig) return;
     sig = nsig;
+    if (okey !== ovKey) { ovKey = okey; if (layerBox.firstChild) drawLayers(); vis(); }
+    paintOverlays();
     you = DATA ? locate(ctx) : null;
     if (sel?.type === "intel" && !markers.some((m) => m.id === sel.id) && !notes.some((m) => m.id === sel.id)) sel = null;
     if (sel?.type === "cluster") { sel = null; card.hidden = true; }
