@@ -56,8 +56,8 @@ export function checkOrder(state, idx, spec, { pending = [] } = {}) {
         if (rec?.holder && rec.holder !== own) return `${powerName(rec.holder)} holds it: contest the claim instead`;
         if (mine === "claimant") return "your claim is already filed";
         if (mine && mine !== "surveyed") return "it is already yours";
-        if (!A(rec?.surveys).includes(own)) return "survey it first: no registry files a claim on unmapped ground";
-        const r = v("claim"); return r.ok ? "" : r.reason;
+        const r = v("claim"); if (!r.ok) return r.reason;
+        return A(rec?.surveys).includes(own) ? "" : "survey it first: no registry files a claim on unmapped ground";
       }
       case "outpost": return rec?.holder !== own ? "claim it first" : rec.stage !== "claimed" ? (rec.stage === "held" || rec.stage === "settled" ? "already held" : "claim it first") : pendingProject(W, L, `outpost-${d.id}`) ? "an outpost is already being built" : "";
       case "road": { const r = roadCheck(W, idx, own, d.id, x.to); return r.ok ? (pendingProject(W, L, roadId(d.id, x.to)) ? "that road is already being built" : "") : r.reason; }

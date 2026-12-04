@@ -4,6 +4,7 @@ import { POWERS } from "../../world/data.js";
 import { distanceKm } from "../../world/geo.js";
 import { addDays } from "../../world/schedule.js";
 import { monthEnd } from "../state.js";
+import { deliverLetters } from "../apply.js";
 import { REGISTRIES, COSTS, FORCE_COST, TREATY_TYPES, STAGES } from "./data.js";
 import { recOf, stageFor, validateChange, applyChange, applyWorldDistricts, roadCheck, centre, findDistrict, reachOf } from "./territory.js";
 import { realmOrders, contextLine, checkOrder, termsOf, powerName, roadId } from "./orders.js";
@@ -162,6 +163,7 @@ export function applyRealmMonth(st, idx, { actions, r, month, key, rand = Math.r
     }
     noteDealing(rel, key, `${x.about}: ${x.answer}${x.reason ? ` (${x.reason})` : ""}`);
   }
+  if (dip.out.some((x) => x.about === "quota")) deliverLetters(st); // an answer already due arrives with this month's post
   // envoys the storyteller sent (L1 briefing) count as contact
   for (const e of A(r.envoys)) { const p = POWERS.find((q) => q.id !== own && (e.from.includes(q.name) || q.leaders.some((n) => e.from.includes(n)) || e.from.toLowerCase().includes((q.bloc || "~").toLowerCase()))); if (p && L.relations[p.id]) L.relations[p.id].lastContact = date; }
   if (rejected.length) { L.realm.rejected.push(...rejected.map((text) => ({ month: key, text }))); if (L.realm.rejected.length > 12) L.realm.rejected.splice(0, L.realm.rejected.length - 12); }

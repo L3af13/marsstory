@@ -10,9 +10,9 @@
   function reply(input) {
     const p = text(input);
     window.__prompts.push(p);
-    if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return leaderResolve(p); // leader mode: the combined monthly call
+    if (p.includes("YOU RESOLVE ONE MONTH OF A MARS LEADER GAME")) return realmResolve(p, leaderResolve(p)); // leader mode: the combined monthly call (+ L3 realm block)
     if (p.includes("YOU WRITE THE FIRST COUNCIL BRIEFING OF A MARS LEADER GAME")) return leaderBriefing(p); // leader mode: the first briefing
-    if (p.includes("YOU ARE THE WORLD ENGINE")) return worldReply(p); // Phase 2
+    if (p.includes("YOU ARE THE WORLD ENGINE")) return realmWorld(p, worldReply(p)); // Phase 2 (+ L3 realm block)
     if (p.includes("YOU ANSWER OUT-OF-CHARACTER QUESTIONS")) return askReply(p); // the Ask panel
     if (p.includes("You keep the memory")) return { summary: "Earlier, the colonist worked shifts, argued with the boss and kept a secret.", mergedFacts: [] };
     if (p.includes("This is the opening of the story")) {
@@ -134,6 +134,32 @@
       scenes: window.__leaderNoScene ? [] : [{ title: `A challenge at the store (${M})`, kind: "duel", setup: "A foreman blocks the store door and calls you out before witnesses over the ration cut.", where: col, who: [] }],
     };
   }
+  // ======== Leader mode L3 (territory and relations): BEGIN realm block ========
+  // REALM ORDER lines in ORDER CONTEXT get status "done" (or window.__realmStatus[action]); orders addressed to a
+  // power get a diplomacy answer (window.__realmAnswer, default "accepted"); quota letters on Earth are answered;
+  // pending champion duels are won by the leader; window.__realmWorld = [district changes] joins world.districts.
+  function realmResolve(p, out) {
+    const lines = [...p.matchAll(/^- REALM ORDER (\d+): (\w+) (?:#(\d+)|to ([\w-]+))[^\n]*$/gm)];
+    const ABOUT = { treaty: "treaty", renegotiate: "renegotiate", demand: "demand", threaten: "threat", aid: "aid", envoy: "envoy", gift: "gift", bribe: "bribe" };
+    const dip = [];
+    for (const m of lines) {
+      const n = +m[1], action = m[2];
+      const o = out.orders.find((x) => x.n === n); if (o) { o.status = (window.__realmStatus || {})[action] || "done"; o.reason = `REALM-OUTCOME-${n}: ${action} carried out.`; }
+      if (m[4] && ABOUT[action]) dip.push({ power: m[4], about: ABOUT[action], answer: window.__realmAnswer || "accepted", terms: window.__realmAnswer === "countered" ? "COUNTER-TERMS half the ice" : "", reason: "REALM-REASON their envoy speaks of shared ice.", shift: 2 });
+    }
+    for (const m of p.matchAll(/^- letter (\w+) to ([\w-]+), sent/gm)) dip.push({ power: m[2], about: "quota", letter: m[1], answer: "accepted", quotaChange: -0.3, text: "EARTH-REPLY: we will ease your quota for a season." });
+    const own = (/Never for "([\w-]+)"/.exec(p) || [])[1];
+    const duels = [...p.matchAll(/^- #(\d+) [^:]+: champion duel/gm)].map((m) => ({ district: "#" + m[1], power: own, action: "win" }));
+    out.world.districts = [...duels, ...(window.__realmWorld || [])];
+    out.world.diplomacy = dip;
+    window.__realmCalls = (window.__realmCalls || 0) + 1;
+    return out;
+  }
+  function realmWorld(p, out) {
+    if (window.__realmWorld) out.districts = window.__realmWorld;
+    return out;
+  }
+  // ======== Leader mode L3: END realm block ========
   // ---- Phase 2: schema-valid world-turn replies, with canaries that must never reach the DOM ----
   function worldReply(p) {
     const M = (/SIMULATE MONTH: (\d{4}-\d{2})/.exec(p) || [])[1] || "?";

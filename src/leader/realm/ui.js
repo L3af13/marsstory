@@ -89,6 +89,7 @@ function districtCard(ctx, api, d, refresh) {
   const st = api.ui;
   st.registry = REGISTRIES[st.registry] ? st.registry : "federation";
   st.method = CONTEST_METHODS[st.method] ? st.method : "registry";
+  if (x?.lawless) st.method = "force";
   const roadTargets = idx.list.filter((y) => y.id !== id && recOf(s.world, y.id)?.holder === own && distanceKm(centre(y), centre(idx.byId.get(id))) <= REACH.road);
   if (!roadTargets.some((y) => y.id === st.roadTo)) st.roadTo = roadTargets[0]?.id || "";
   const sel = (label, value, opts, onChange) => h("select.rl-sel", { "aria-label": label, on: { change: (e) => { onChange(e.target.value); refresh(); } } }, opts.map(([v, t]) => h("option", { value: v, selected: v === value || null }, t)));
@@ -107,10 +108,10 @@ function districtCard(ctx, api, d, refresh) {
     pending.length ? h("p.rl-pending-note", null, "Ordered this month: ", pending.map((p) => `order ${p.i + 1} (${p.x.action})`).join(", ")) : null,
     h("div.rl-acts", null,
       row("Survey", { action: "survey", district: id }),
-      row("Claim", { action: "claim", district: id, registry: st.registry }, sel("Registry", st.registry, [["federation", "at Jezero (Federation)"], ["accord", "at Chryse (Accord)"]], (v) => (st.registry = v))),
+      row("Claim", { action: "claim", district: id, registry: st.registry }, !x?.holder && !x?.lawless && mine !== "claimant" ? sel("Registry", st.registry, [["federation", "at Jezero (Federation)"], ["accord", "at Chryse (Accord)"]], (v) => (st.registry = v)) : null),
       row("Outpost", { action: "outpost", district: id }),
-      row("Road", { action: "road", district: id, to: st.roadTo || "none" }, roadTargets.length ? sel("Road to", st.roadTo, roadTargets.map((y) => [y.id, `to ${y.n}`]), (v) => (st.roadTo = v)) : null),
-      row("Contest", { action: "contest", district: id, method: st.method }, sel("How", st.method, Object.entries(CONTEST_METHODS).map(([k, t]) => [k, `by ${t}`]), (v) => (st.method = v)))),
+      row("Road", { action: "road", district: id, to: st.roadTo || "none" }, rec?.holder === own && roadTargets.length ? sel("Road to", st.roadTo, roadTargets.map((y) => [y.id, `to ${y.n}`]), (v) => (st.roadTo = v)) : null),
+      row("Contest", { action: "contest", district: id, method: st.method }, x && (x.contested || x.lawless || (x.holder && x.holder !== own)) ? sel("How", st.method, Object.entries(CONTEST_METHODS).filter(([k]) => !x.lawless || k === "force").map(([k, t]) => [k, `by ${t}`]), (v) => (st.method = v)) : null)),
     h("p.map-fine", null, "Orders go into this month's orders and are settled when the month ends. Force breaks the honour customs of the claim unless the cause is just."));
 }
 function costLine(x) {
@@ -132,12 +133,12 @@ export function relationsTab(api) {
       const powers = dealPowers(s);
       const ui = api.ui;
       if (!powers.some((p) => p.id === ui.power)) ui.power = (powers.find((p) => p.backer) || powers[0])?.id;
-      const list = h("nav.rl-list", { "aria-label": "Powers" }, GROUPS.map(([g, label]) => {
+      const list = h("nav.rl-list", { "aria-label": "Powers" }, h("h3.rl-list-h", null, "All powers"), GROUPS.map(([g, label]) => {
         const ps = powers.filter((p) => p.group === g); if (!ps.length) return null;
         return h("section.rl-group", null, h("h3.rl-gh", null, label), ps.map((p) => {
           const r = L.relations[p.id]; if (!r) return null;
           const act = r.treaties.filter((t) => t.status === "active").length;
-          return h("button.rl-pw" + (ui.power === p.id ? ".on" : ""), { type: "button", "aria-pressed": String(ui.power === p.id), dataset: { power: p.id }, on: { click: () => { ui.power = p.id; ctx.ui.refresh(); } } },
+          return h("button.rl-pw" + (ui.power === p.id ? ".on" : ""), { type: "button", "aria-pressed": String(ui.power === p.id), dataset: { power: p.id }, on: { click: () => { ui.power = p.id; ctx.ui.refresh(); if (window.innerWidth <= 760) requestAnimationFrame(() => document.querySelector(".rl-detail")?.scrollIntoView({ block: "start" })); } } },
             h("span.rl-pw-main", null, h("span.rl-pw-name", null, p.name), h("span.rl-pw-meta", null, [r.attitude.word, act ? `${act} treat${act > 1 ? "ies" : "y"}` : "", r.envoy ? "envoy posted" : ""].filter(Boolean).join(" · "))),
             bar(r.attitude.level, p.name));
         }));

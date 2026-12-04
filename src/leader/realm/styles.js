@@ -17,9 +17,9 @@ export const REALM_CSS = `
 .rl-pending-note { font-size: 13px; color: var(--acc); margin: 6px 0; }
 .rl-legend { margin-top: 10px; }
 .rl-leg-h { font-size: 15px; margin: 6px 0; }
-.rl-sw { display: inline-block; width: 14px; height: 14px; border-radius: 2px; border: 2px solid ${"#ff8a4c"}; }
-.rl-sw.settled { background: rgba(255,138,76,.62); } .rl-sw.held { background: rgba(255,138,76,.44); } .rl-sw.claimed { background: rgba(255,138,76,.24); }
-.rl-sw.claimant { border-style: dashed; } .rl-sw.surveyed { border-style: dotted; background: none; } .rl-sw.pending { border-color: #fff; border-style: dashed; }
+.map-owner i.rl-sw { width: 14px; height: 14px; border: 2px solid #ff8a4c; background: none; }
+.map-owner i.rl-sw.settled { background: rgba(255,138,76,.62); } .map-owner i.rl-sw.held { background: rgba(255,138,76,.44); } .map-owner i.rl-sw.claimed { background: rgba(255,138,76,.24); }
+.map-owner i.rl-sw.claimant { border-style: dashed; } .map-owner i.rl-sw.surveyed { border-style: dotted; background: none; } .map-owner i.rl-sw.pending { border-color: #fff; border-style: dashed; }
 .rl-pending { animation: rl-pulse 1.6s ease-in-out infinite; }
 @keyframes rl-pulse { 50% { stroke-opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .rl-pending { animation: none; } }
@@ -37,7 +37,7 @@ export const REALM_CSS = `
 .rl-bar { display: inline-flex; gap: 3px; flex: none; }
 .rl-bar i { width: 9px; height: 14px; border-radius: 1px; background: var(--line2); }
 .rl-bar i.on.l0 { background: var(--bad); } .rl-bar i.on.l1 { background: #e0703c; } .rl-bar i.on.l2 { background: var(--mid); } .rl-bar i.on.l3, .rl-bar i.on.l4 { background: var(--good); }
-.rl-detail { display: grid; gap: 14px; align-content: start; }
+.rl-detail { display: grid; gap: 14px; align-content: start; position: sticky; top: 12px; }
 .rl-name { font: 700 26px/1.1 var(--fh); margin: 2px 0 4px; letter-spacing: .02em; }
 .rl-att { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .rl-att-word { font: 700 22px/1 var(--fh); text-transform: uppercase; letter-spacing: .06em; }
@@ -51,5 +51,6 @@ export const REALM_CSS = `
 .rl-field { display: grid; gap: 4px; }
 .rl-why { font-size: 13px; color: var(--mute); }
 .rl-heard { margin-top: 12px; }
-@media (max-width: 760px) { .rl-cols { grid-template-columns: 1fr; } .rl-list { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .rl-cols { grid-template-columns: 1fr; } .rl-detail { order: -1; position: static; } .rl-list { border-top: 1px solid var(--line); padding-top: 12px; } }
+.rl-list-h { font: 700 20px var(--fh); text-transform: uppercase; letter-spacing: .05em; margin: 0; }
 `;
