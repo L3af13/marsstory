@@ -1,6 +1,7 @@
 // Journal tab: the player's journal lines and the condensed chronicle.
 import { h, mount } from "../core/esc.js";
 import { fmtDate } from "../core/dates.js";
+import { officeLines } from "../leader/life/rules.js"; // leader mode L4
 
 export function journalTab() {
   return {
@@ -9,7 +10,9 @@ export function journalTab() {
       const s = ctx.state;
       const j = [...s.journal].reverse();
       const c = [...s.chronicle].reverse();
+      const offices = officeLines(s);
       mount(el, h("div.journal", null,
+        offices.length ? h("section.card.offices-card", null, h("div.kicker", null, "Offices held"), h("ul.offices-list", null, offices.map((o) => h("li", null, `${o.name}: ${o.text}`)))) : null,
         h("section.card", null, h("div.kicker", null, "Journal"),
           j.length ? h("ol.jlist", null, j.map((e) => h("li", null, h("time", null, fmtDate(e.t, { short: true })), h("span", null, e.text)))) : h("p.muted", null, "Nothing written yet.")),
         h("section.card", null, h("div.kicker", null, "Chronicle"),

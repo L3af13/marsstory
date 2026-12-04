@@ -7,6 +7,7 @@ import { attClass } from "../ui/story.js";
 import { fmtMarks } from "../ui/components.js";
 import { heirCandidates, lifeInBrief, describeSpan, CLASS_LABEL, CLASSES } from "./rules.js";
 import { prepare, succeed, proposeHeirs } from "./succession.js";
+import { titleNoteView } from "../leader/life/screens.js";
 
 export function createDeathScreen(ctx) {
   let root = null, step = "death", chosen = null, busy = false, busyLabel = "", err = "", retry = null, stream = "", proposed = false;
@@ -105,6 +106,7 @@ export function createDeathScreen(ctx) {
       h("p.note", null, `${s.player.name} was their ${prep.heir.lineage.predecessor.relation.replace(/^late /, "")}. What passes to them:`),
       h("ul.inherit", null, prep.inheritance.lines.map((l) => h("li", null, l))),
       prep.notes.length ? h("p.small.muted", null, prep.notes.join(" ")) : null,
+      ctx.leaderLife ? titleNoteView(ctx.leaderLife.titleNote(c), s) : null, // leader mode L4: does the title pass?
       h("div.inherit-stats", null,
         [["Marks", fmtMarks(st.marks)], ["Debt", fmtMarks(st.debt)], ["Standing", `${st.standing}/100`], ["Renown", `${st.renown}/100`]].map(([k, v]) => h("div", null, h("span.cap", null, k), h("b" + (k === "Debt" && st.debt ? ".warn" : ""), null, v)))),
       h("p.small.muted", null, "Their skills and manner become yours to see once you take them up. The storyteller writes the funeral and who now holds a grudge."),

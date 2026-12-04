@@ -195,6 +195,7 @@ export function installLeader(ctx) {
     backgrounds: { list: LEADER_BACKGROUNDS, custom: CUSTOM_LEADER, by: leaderBackgroundBy, fits: leaderBackgroundFits, ageMin: LEADER_AGE_MIN },
     wizardVariant(colony) { return leaderVariant(colony); },
     start, openSetup,
+    firstBriefing: () => openingBriefing(), // L4: the first briefing after a rise to office
     view: () => (isLeader() ? colonyView(ctx.state) : null),
     council: () => (isLeader() ? visibleCouncil(ctx.state, extraSeats()) : []),
     addOrder, updateOrder, removeOrder, decrees,
