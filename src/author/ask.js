@@ -7,6 +7,7 @@
 import { fmtDate, fmtTime } from "../core/dates.js";
 import { nextWindow, nextSilence, inSilence } from "../rules/calendar.js";
 import { visiblePerson } from "../ui/people.js";
+import { leaderKnowledge } from "../leader/knowledge.js";
 
 export const ASK_MAX_LEN = 300;
 export const ASKS_KEPT = 30;
@@ -88,7 +89,7 @@ WHAT THE CHARACTER KNOWS
 
 THE CHARACTER
 ${sheet(state)}
-
+${state.mode === "leader" && state.leader ? `\nTHEIR OFFICE (they lead a colony: its numbers, their council as it appears to them, the reports, letters and envoys they received, their recent months)\n${leaderKnowledge(state)}\n` : ""}
 THEIR JOURNAL (oldest first)
 ${A(state.journal).slice(-25).map((j) => `- ${String(j.t).slice(0, 10)}: ${j.text}`).join("\n") || "- empty"}
 

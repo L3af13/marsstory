@@ -58,10 +58,14 @@ export function createApp({ root, ctx, saves, engine, store, hooks, caps }) {
         h("div.kicker", null, "Settlement registry · Mars · 2110"),
         h("h1.title", null, "Red Dust"),
         h("p.lede", null, "The Rush is over. The best ice is claimed, the lines are hardening, and most of the twenty-two thousand people on Mars owe someone for the air they breathe. You are one of them."),
-        h("div.row", null,
-          s ? h("button.btn.go", { type: "button", on: { click: () => app.showGame() } }, `Continue as ${s.player.name}`) : null,
-          h("button.btn" + (s ? "" : ".go"), { type: "button", on: { click: () => app.showCreate() } }, "Begin a new life"),
-          h("button.btn.ghost", { type: "button", on: { click: () => importDialog(app) } }, "Import a save")),
+        s ? h("div.row", null, h("button.btn.go", { type: "button", on: { click: () => app.showGame() } }, `Continue as ${s.player.name}`)) : null,
+        h("section.mode-choice", { "aria-label": "New game" },
+          h("div.kicker", null, "New game"),
+          h("div.mode-grid", null, app.modes.map((m, i) => h("div.mode-card", { dataset: { mode: m.id } },
+            h("div.mode-k", null, m.kicker),
+            h("p.mode-blurb", null, m.blurb),
+            h("button.btn" + (!s && i === 0 ? ".go" : ""), { type: "button", on: { click: () => m.start() } }, m.label))))),
+        h("div.row", null, h("button.btn.ghost", { type: "button", on: { click: () => importDialog(app) } }, "Import a save")),
         h("div.status-lines", null,
           h("div", null, h("span.cap-dot" + (ctx.sample.available ? ".on" : ""), null, ""), ctx.sample.available ? "Storyteller online." : "Storyteller offline: you can create a character and look around, but not play scenes."),
           h("div", null, h("span.cap-dot" + (saves.mode === "db" ? ".on" : ""), null, ""), saves.mode === "db" ? "Saves go to your account." : "Saves last only this session. Export to keep them.")),
@@ -96,11 +100,28 @@ export function createApp({ root, ctx, saves, engine, store, hooks, caps }) {
   }
   hooks.on("turn:after", autosave);
 
-  app.startGame = async (player) => {
-    await engine.startGame(player);
-    app.tab = "story"; app.showGame();
+  // opts (leader mode and later modes): {setup(state), circle: false, tab, opening: async () => {...}, openingLabel}
+  app.startGame = async (player, opts = {}) => {
+    await engine.startGame(player, opts);
+    app.tab = opts.tab || "story"; app.showGame();
     await autosave();
-    if (ctx.sample.available) await app.opening();
+    if (!ctx.sample.available) return;
+    if (opts.opening) await run(opts.openingLabel || "Setting the scene", opts.opening, () => run(opts.openingLabel || "Setting the scene", opts.opening));
+    else await app.opening();
+  };
+  // New-game modes on the title screen. Person mode is the core; leader mode adds itself (ctx.game.addMode).
+  app.modes = [{ id: "person", kicker: "Person", label: "Begin a new life", blurb: "Live one life inside a colony: a crew hand, a clerk, a fugitive. The world moves around you.", start: () => app.showCreate() }];
+  // A full-screen flow outside the game (e.g. leader setup): render(root) draws it.
+  app.showScreen = (render, title = "Red Dust") => { app.screen = "create"; document.title = title; render(root); window.scrollTo(0, 0); };
+  ctx.game = {
+    start: (player, opts) => app.startGame(player, opts),
+    run: (label, fn, retry) => run(label, fn, retry),
+    get busy() { return app.busy; }, get busyLabel() { return app.busyLabel; }, get lastError() { return app.lastError; }, get retry() { return app.retry; },
+    clearError: () => { app.lastError = ""; app.retry = null; },
+    autosave: () => autosave(),
+    showTitle: () => app.showTitle(), showGame: (tab) => app.showGame(tab), showScreen: (render, title) => app.showScreen(render, title),
+    addMode: (m) => { if (m && m.id && !app.modes.some((x) => x.id === m.id)) app.modes.push(m); },
+    act: (text) => app.act(text),
   };
   app.opening = () => run("Setting the scene", () => engine.opening({ onText }), () => app.opening());
   app.act = (text) => {

@@ -129,12 +129,17 @@ export function createEngine({ store, hooks, sampler, canon, intel, ctx }) {
     get running() { return running; },
     partialNarration,
     // Create the game and the circle. The caller runs opening() next (when the storyteller is available).
-    async startGame(player) {
+    // opts.setup(state): adjust the fresh save before game:started (leader mode sets mode and state.leader);
+    // opts.circle === false: no person-mode circle (leader mode seats a council instead).
+    async startGame(player, opts = {}) {
       const g = newGame(player);
       store.replace(g);
-      const b = backgroundBy(player.background.id);
-      const sks = circle({ ...player, background: { ...player.background, contacts: b?.contacts || [] } }, env());
-      store.mutate((s) => { for (const sk of sks) s.people[sk.id] = fromSkeleton(sk); });
+      if (typeof opts.setup === "function") store.mutate((s) => opts.setup(s));
+      if (opts.circle !== false) {
+        const b = backgroundBy(player.background.id);
+        const sks = circle({ ...player, background: { ...player.background, contacts: b?.contacts || [] } }, env());
+        store.mutate((s) => { for (const sk of sks) s.people[sk.id] = fromSkeleton(sk); });
+      }
       await hooks.emit("game:started", { state: st() });
       return st();
     },

@@ -32,6 +32,21 @@ export function installAuthor(ctx) {
     const sec = worldSection(s);
     if (sec) for (const part of sec.parts) p.addPromptSection(part.title, part.text);
   });
+  // ---- leader mode (SPEC §14): the one combined monthly call ----
+  // world:before above adds world-scope nudges to it; story-scope ones are added here. The combined call sees
+  // hidden state, so its notes are replaced by the generic line, as for the world turn.
+  ctx.hooks.on("leader:resolve:before", (p) => {
+    const s = ctx.state; if (!s) return;
+    const sec = storySection(s, { mode: "skip" });
+    if (sec) for (const part of sec.parts) p.addPromptSection(part.title, part.text.replace(/\bscenes?\b/g, "months").replace("Not every scene needs one", "Not every month needs one"));
+  });
+  ctx.hooks.on("leader:resolve:after", ({ result } = {}) => {
+    const s = ctx.state; if (!s || !result || !Array.isArray(result.nudges) || !result.nudges.length) return;
+    const ups = normalizeUpdates(result.nudges, activeNudges(s).map((n) => n.id));
+    if (!ups.length) return;
+    ctx.mutate((st) => applyUpdates(st, ups, { from: "world", t: st.time }));
+    persist();
+  });
   ctx.hooks.on("world:after", ({ reply, source } = {}) => {
     const s = ctx.state; if (!s || source !== "model" || !reply || !Array.isArray(reply.nudges)) return;
     const ups = normalizeUpdates(reply.nudges, activeNudges(s, { scope: "world" }).map((n) => n.id));
@@ -92,7 +107,7 @@ export function installAuthor(ctx) {
   }
   // Ctrl+/ (Cmd+/) opens Ask from anywhere on the Story screen
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "/" || !(e.ctrlKey || e.metaKey) || !ctx.state || !document.querySelector(".story") || document.querySelector(".overlay")) return;
+    if (e.key !== "/" || !(e.ctrlKey || e.metaKey) || !ctx.state || !document.querySelector(".story, .ld-screen") || document.querySelector(".overlay")) return;
     e.preventDefault(); openPanel("ask");
   });
   ctx.subscribe(() => { if (open && !open.api.closed) { if (!ctx.state) open.api.close(); else open.api.refresh(); } });

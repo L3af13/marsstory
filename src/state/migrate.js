@@ -5,6 +5,7 @@ import { SKILLS } from "../rules/skills.js";
 import { cleanShip, collapseIntel } from "./intel.js";
 import { sanitizeNudges } from "../author/nudges.js";
 import { sanitizeAsks } from "../author/ask.js";
+import { sanitizeLeader } from "../leader/state.js";
 
 const S = (v, max = 2000) => (typeof v === "string" ? fixText(v).slice(0, max) : v == null ? "" : String(v).slice(0, max));
 const N = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
@@ -51,6 +52,11 @@ function sanitizePerson(q, id) {
     ring: ["circle", "colony", "mars", "earth"].includes(q.ring) ? q.ring : "colony", notable: !!q.notable,
   };
 }
+// Leader mode (SPEC §14): old saves are person mode; a leader save without a valid leader record falls back to person.
+function leaderPart(s) {
+  const leader = s.mode === "leader" ? sanitizeLeader(s.leader) : null;
+  return { mode: leader ? "leader" : "person", leader };
+}
 export function sanitize(s) {
   const people = {};
   for (const [id, q] of Object.entries(O(s.people))) { const p = sanitizePerson(q, id); people[p.id] = p; }
@@ -65,9 +71,10 @@ export function sanitize(s) {
     facts: A(s.facts).map((f) => ({ id: S(O(f).id, 40), text: S(O(f).text, 300), t: S(O(f).t, 20), secret: !!O(f).secret })),
     journal: A(s.journal).map((j) => ({ t: S(O(j).t, 20), text: S(O(j).text, 400) })),
     // duplicates about the same subject (older builds appended one per storyteller turn) collapse into one
-    intel: collapseIntel(A(s.intel).map((i) => ({ ...O(i), id: S(O(i).id, 40), about: S(O(i).about, 80), kind: S(O(i).kind, 40), text: S(O(i).text, 500), source: S(O(i).source, 20), reliability: Math.max(0, Math.min(1, N(O(i).reliability, 0.5))), asOf: S(O(i).asOf, 20), where: S(O(i).where, 80), ship: cleanShip(O(i).ship) || undefined, ...(N(O(i).history, 0) > 1 ? { history: Math.round(N(O(i).history)), firstAsOf: S(O(i).firstAsOf || O(i).asOf, 20) } : {}) }))),
+    intel: collapseIntel(A(s.intel).map((i) => ({ ...O(i), id: S(O(i).id, 40), about: S(O(i).about, 80), ...(O(i).by ? { by: S(O(i).by, 80) } : {}), kind: S(O(i).kind, 40), text: S(O(i).text, 500), source: S(O(i).source, 20), reliability: Math.max(0, Math.min(1, N(O(i).reliability, 0.5))), asOf: S(O(i).asOf, 20), where: S(O(i).where, 80), ship: cleanShip(O(i).ship) || undefined, ...(N(O(i).history, 0) > 1 ? { history: Math.round(N(O(i).history)), firstAsOf: S(O(i).firstAsOf || O(i).asOf, 20) } : {}) }))),
     world: { ...emptyWorld(), ...O(s.world) },
     nudges: sanitizeNudges(s.nudges), asks: sanitizeAsks(s.asks),
+    ...leaderPart(s),
     settings: { tier: "default", showSuggestions: true, ...O(s.settings) },
     meta: { turns: 0, lastCondense: 0, opened: false, ...O(s.meta) },
   };

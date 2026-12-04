@@ -60,6 +60,7 @@ export function mergeIntel(ex, inc) {
     if (inc.where && inc.where !== ex.where) { out.where = inc.where; if (!inc.marker) delete out.marker; }
     if (inc.marker) out.marker = inc.marker;
     if (inc.ship) out.ship = inc.ship;
+    if (inc.by) out.by = inc.by; else delete out.by;
   }
   return { item: out, changed: wins };
 }
@@ -116,7 +117,7 @@ export function createIntel({ store, places = [] }) {
   const styleOf = (i) => (i.source === "seen" ? "solid" : i.source === "report" || i.source === "news" ? "point" : "fuzzy");
   const describe = (i, now) => ({
     id: i.id, style: styleOf(i), ageDays: now ? Math.max(0, Math.round((toDate(now) - toDate(i.asOf)) / 864e5)) : 0, reliability: i.reliability,
-    label: i.about, text: i.text, kind: i.kind, asOf: i.asOf, source: i.source, where: i.where,
+    label: i.about, text: i.text, kind: i.kind, asOf: i.asOf, source: i.source, where: i.where, ...(i.by ? { by: i.by } : {}),
     ...(Number(i.history) > 1 ? { history: Number(i.history), firstAsOf: i.firstAsOf || i.asOf } : {}),
     ...(cleanShip(i.ship) ? { ship: cleanShip(i.ship) } : {}),
   });
@@ -130,6 +131,7 @@ export function createIntel({ store, places = [] }) {
         source: SOURCES.includes(raw.source) ? raw.source : "told", reliability: Math.max(0, Math.min(1, Number(raw.reliability ?? 0.5))),
         asOf: raw.asOf || st.time, where: String(raw.where || "").slice(0, 80), ...(raw.marker ? { marker: raw.marker } : {}),
         ...(cleanShip(raw.ship) ? { ship: cleanShip(raw.ship) } : {}),
+        ...(raw.by ? { by: String(raw.by).slice(0, 80) } : {}), // who reported it (leader mode: the council member's name)
       };
       if (!it.text) return null;
       const ex = items().find((x) => sameSubject(x, it));

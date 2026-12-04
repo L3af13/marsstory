@@ -11,6 +11,7 @@ export function newGame(player, { time = START_TIME } = {}) {
   return {
     v: SCHEMA_VERSION, id: uid("g"), title: `${player.name} of ${player.homeColony}`, created: now, updated: now,
     time, player, people: {},
+    mode: "person", leader: null, // "person" | "leader" (SPEC §14); state.leader is src/leader/state.js makeLeader()
     scene: { text: "", choices: [], location: player.location, present: [] },
     log: [], chronicle: [], facts: [], journal: [], intel: [],
     world: emptyWorld(),

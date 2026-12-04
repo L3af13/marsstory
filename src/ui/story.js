@@ -10,6 +10,8 @@ export const attClass = (a) => { const w = String(a || "").toLowerCase(); for (c
 export function storyTab(app) {
   return {
     id: "story", label: "Story", order: 10,
+    // Leader mode plays scenes here: the tab shows only while one is being played (ctx.leader.sceneBanner).
+    visible: (ctx) => ctx.state?.mode !== "leader" || !!ctx.state?.leader?.scene,
     render(el, ctx) {
       const s = ctx.state; const busy = app.busy; const author = ctx.author || null;
       const feed = h("div.feed", { "aria-live": "polite" });
@@ -39,6 +41,7 @@ export function storyTab(app) {
       const ended = !s.player.alive;
 
       const main = h("section.story-main", null,
+        ctx.leader && s.mode === "leader" ? ctx.leader.sceneBanner() : null,
         notice,
         !s.log.length && !busy ? h("div.empty", null, h("p", null, ctx.sample.available ? "Your circle is drawn up. The opening scene hasn't been written yet." : "Your character and circle are ready. The opening scene needs the storyteller."),
           openingNeeded ? h("button.btn.go", { type: "button", on: { click: () => app.opening() } }, "Write the opening") : null) : null,
@@ -67,7 +70,7 @@ export function storyTab(app) {
           h("div.vital-row", null, h("span", null, "Debt"), h("b.warn", null, fmtMarks(st.debt))),
           h("div.vital-row", null, h("span", null, "Health"), h("b", null, String(st.health))),
           h("div.vital-row", null, h("span", null, "Wellbeing"), h("b", null, String(st.wellbeing)))),
-        h("section.card.skip", null,
+        s.mode === "leader" ? null : h("section.card.skip", null,
           h("div.kicker", null, "Skip ahead"),
           h("p.muted.small", null, "Let time pass in one summary."),
           h("div.seg.three", null, [["week", "Week"], ["month", "Month"], ["season", "Season"]].map(([k, l]) => h("button", { type: "button", disabled: busy || !ctx.sample.available || !s.log.length || !s.player.alive, on: { click: () => app.skip(k) } }, l)))),

@@ -11,7 +11,7 @@ import { facBy } from "../rules/factions.js";
 import { rng } from "../core/rng.js";
 import { meter, fmtMarks } from "./components.js";
 
-const STEPS = [
+const ALL_STEPS = [
   { id: "who", n: "01", label: "Who", title: "Who are you?" },
   { id: "background", n: "02", label: "Past", title: "Where did you come from?" },
   { id: "home", n: "03", label: "Home & work", title: "Where do you live, and what do you do?" },
@@ -20,11 +20,18 @@ const STEPS = [
   { id: "review", n: "06", label: "Review", title: "Registry entry" },
 ];
 
-export function renderWizard(root, { onDone, onCancel, year = 2110 }) {
-  const d = { name: "", gender: "", born: "Earth", age: 28, background: "", backgroundText: "", homeColony: "", job: "", jobText: "", traits: [], traitText: "", complication: "", complicationText: "" };
+// variant (leader mode, SPEC §14): {heading, steps: [step ids], fixed: {draft fields}, backgrounds, customBackground,
+//   bgReason(b, d) -> "" | why not, bgMeta(b), validate(d, year), build(d, year), random(year, part, d), reviewNote, beginLabel}
+export function renderWizard(root, { onDone, onCancel, year = 2110, variant = null }) {
+  const V = variant || {};
+  const d = { name: "", gender: "", born: "Earth", age: 28, background: "", backgroundText: "", homeColony: "", job: "", jobText: "", traits: [], traitText: "", complication: "", complicationText: "", ...(V.fixed || {}) };
   let step = 0; let showErr = false;
+  const STEPS = V.steps ? ALL_STEPS.filter((s) => V.steps.includes(s.id)).map((s, i) => ({ ...s, n: String(i + 1).padStart(2, "0") })) : ALL_STEPS;
+  const validate = (dd) => (V.validate ? V.validate(dd, year) : validateDraft(dd, year));
+  const build = (dd) => (V.build ? V.build(dd, year) : buildPlayer(dd, year));
+  const random = (part, dd) => (V.random ? V.random(year, part, dd) : randomDraft(year, part, dd));
 
-  const errFor = (id) => (validateDraft(d, year)[id] || []);
+  const errFor = (id) => (validate(d)[id] || []);
   function go(i) { step = Math.max(0, Math.min(STEPS.length - 1, i)); showErr = false; draw(); root.querySelector(".wiz-body")?.scrollIntoView?.({ block: "start" }); const t = root.querySelector(".wiz-title"); t && t.focus({ preventScroll: true }); }
   function next() {
     const id = STEPS[step].id;
@@ -57,6 +64,12 @@ export function renderWizard(root, { onDone, onCancel, year = 2110 }) {
       ];
     },
     background() {
+      if (V.backgrounds) {
+        const vl = V.backgrounds.map((b) => { const reason = V.bgReason ? V.bgReason(b, d) : ""; return radio("bg", b.id, d.background, (v) => (d.background = v), { title: b.label, blurb: b.blurb, meta: V.bgMeta ? V.bgMeta(b) : "", disabled: !!reason, reason }); });
+        const cb = V.customBackground || CUSTOM_BACKGROUND;
+        vl.push(radio("bg", "custom", d.background, (v) => (d.background = v), { title: "Write my own", blurb: cb.blurb, meta: V.bgMeta ? V.bgMeta(cb) : "" }));
+        return [h("div.opts", null, vl), d.background === "custom" ? field("How you came to lead, in your own words", area(d.backgroundText, (v) => (d.backgroundText = v), "e.g. The last governor died in a scrubber fire; the council chose me because I was the only one still standing.")) : null];
+      }
       const list = BACKGROUNDS.map((b) => {
         let reason = "";
         if (b.born && b.born !== d.born) reason = `${b.born}-born only`;
@@ -106,10 +119,10 @@ export function renderWizard(root, { onDone, onCancel, year = 2110 }) {
       return [h("div.opts", null, list), d.complication === "custom" ? field("Your complication", area(d.complicationText, (v) => (d.complicationText = v), "e.g. my crew boss is skimming the ice tallies and I signed the logs.")) : null];
     },
     review() {
-      const all = validateDraft(d, year);
+      const all = validate(d);
       const keys = Object.keys(all);
       if (keys.length) return [h("div.errors", { role: "alert" }, h("strong", null, "Some things don't fit yet:"), h("ul", null, keys.flatMap((k) => all[k].map((m) => h("li", null, m, " ", h("button.linkish", { type: "button", on: { click: () => go(STEPS.findIndex((s) => s.id === k)) } }, "Fix"))))))];
-      const p = buildPlayer(d, year);
+      const p = build(d);
       return [h("article.dossier", null,
         h("div.dossier-head", null,
           h("div", null, h("div.kicker", null, `Registry · ${p.homeColony}`), h("h2.dossier-name", null, p.name)),
@@ -122,7 +135,7 @@ export function renderWizard(root, { onDone, onCancel, year = 2110 }) {
             h("div.money", null, h("div", null, h("span.big", null, fmtMarks(p.stats.marks)), h("span.cap", null, "marks")), h("div", null, h("span.big.warn", null, fmtMarks(p.stats.debt)), h("span.cap", null, "debt"))),
             meter("Health", p.stats.health), meter("Wellbeing", p.stats.wellbeing), meter("Standing", p.stats.standing)),
           h("div", null, h("h3.sub", null, "Skills"), ...Object.entries(p.skills).map(([k, v]) => meter(k, v, 20, { cls: "skill" })))),
-        h("p.note", null, "Your circle (crew, family, boss, rival) is drawn up when the story opens. Anything you wrote yourself goes to the storyteller, who fits it into canon."))];
+        h("p.note", null, V.reviewNote || "Your circle (crew, family, boss, rival) is drawn up when the story opens. Anything you wrote yourself goes to the storyteller, who fits it into canon."))];
     },
   };
 
@@ -132,19 +145,19 @@ export function renderWizard(root, { onDone, onCancel, year = 2110 }) {
     mount(root,
       h("div.wiz", null,
         h("header.wiz-head", null,
-          h("div.wiz-brand", null, h("span.mark", null, "RED DUST"), h("span.sep", null, "/"), h("span", null, "New colonist registration")),
+          h("div.wiz-brand", null, h("span.mark", null, "RED DUST"), h("span.sep", null, "/"), h("span", null, V.heading || "New colonist registration")),
           h("button.btn.ghost", { type: "button", on: { click: onCancel } }, "Cancel")),
         h("nav.steps", { "aria-label": "Steps" }, STEPS.map((s, i) => h("button.step" + (i === step ? ".cur" : i < step ? ".done" : ""), { type: "button", "aria-current": i === step ? "step" : null, on: { click: () => (i <= step ? go(i) : (STEPS.slice(step, i).every((x) => x.id === "review" || !errFor(x.id).length) ? go(i) : next())) } }, h("span.step-n", null, s.n), h("span.step-l", null, s.label)))),
         h("section.wiz-body", null,
           h("div.wiz-titlebar", null, h("h1.wiz-title", { tabindex: "-1" }, cur.title),
-            cur.id !== "review" ? h("button.btn.ghost", { type: "button", on: { click: () => { Object.assign(d, randomDraft(year, cur.id, d)); if (cur.id === "home" || cur.id === "background") { const lim = ageLimits(d, year); if (+d.age > lim.hi || +d.age < lim.lo) d.age = Math.max(lim.lo, Math.min(lim.hi, +d.age)); } draw(); } } }, "⟳ Randomize") :
-              h("button.btn.ghost", { type: "button", on: { click: () => { Object.assign(d, randomDraft(year)); draw(); } } }, "⟳ Randomize all")),
+            cur.id !== "review" ? h("button.btn.ghost", { type: "button", on: { click: () => { Object.assign(d, random(cur.id, d)); if (cur.id === "home" || cur.id === "background") { const lim = ageLimits(d, year); if (+d.age > lim.hi || +d.age < lim.lo) d.age = Math.max(lim.lo, Math.min(lim.hi, +d.age)); } draw(); } } }, "⟳ Randomize") :
+              h("button.btn.ghost", { type: "button", on: { click: () => { Object.assign(d, random(null, d)); draw(); } } }, "⟳ Randomize all")),
           errs.length ? h("div.errors", { role: "alert" }, errs.map((m) => h("div", null, m))) : null,
           h("div.wiz-content", null, views[cur.id]())),
         h("footer.wiz-foot", null,
           h("button.btn", { type: "button", disabled: step === 0, on: { click: () => go(step - 1) } }, "Back"),
           cur.id === "review"
-            ? h("button.btn.go", { type: "button", disabled: Object.keys(validateDraft(d, year)).length > 0, on: { click: () => onDone(buildPlayer(d, year)) } }, "Begin this life")
+            ? h("button.btn.go", { type: "button", disabled: Object.keys(validate(d)).length > 0, on: { click: () => onDone(build(d), { ...d }) } }, V.beginLabel || "Begin this life")
             : h("button.btn.go", { type: "button", on: { click: next } }, "Next"))));
   }
   draw();

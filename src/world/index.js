@@ -91,6 +91,9 @@ export function install(ctx) {
   ctx.hooks.on("save:loaded", () => { if (!seeded(ctx.state?.world)) seedNow(hashStr(ctx.state?.id || "game")); deliver(); });
   ctx.hooks.on("time:advanced", async ({ months } = {}) => {
     blocked = false;
+    // Leader mode (SPEC §14) runs the world turn inside its one combined monthly call (src/leader/),
+    // which sets world.lastTurn first; a scene that crosses a month boundary must not start a second one.
+    if (ctx.state?.mode === "leader") { deliver(); return; }
     for (const key of months || []) await runMonth(key);
     deliver();
   });
